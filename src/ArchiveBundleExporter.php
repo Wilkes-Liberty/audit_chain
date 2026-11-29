@@ -102,14 +102,8 @@ final class ArchiveBundleExporter {
    * Reads only identifiers and stored hash-chain columns.
    */
   private function rows(int $fromId, int $throughId): array {
-    $result = $this->database->select('audit_chain_log', 'l')
-      ->fields('l', ['id', 'prev_hash', 'row_hash'])
-      ->condition('id', $fromId, '>=')
-      ->condition('id', $throughId, '<=')
-      ->orderBy('id')
-      ->execute();
     $rows = [];
-    foreach ($result as $record) {
+    foreach (LogRowScan::inIdOrder($this->database, ['id', 'prev_hash', 'row_hash'], $fromId - 1, $throughId) as $record) {
       $rows[] = [
         'contract_version' => self::CONTRACT_VERSION,
         'id' => (int) $record->id,

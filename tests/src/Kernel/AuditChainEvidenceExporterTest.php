@@ -79,6 +79,54 @@ final class AuditChainEvidenceExporterTest extends KernelTestBase {
   }
 
   /**
+   * Builds the NDJSON the previous release emitted for these ids.
+   *
+   * @param list<int> $ids
+   *   Row ids in the expected export order.
+   */
+  private function ndjsonForIds(array $ids): string {
+    $database = $this->container->get('database');
+    $payload = '';
+    foreach ($ids as $id) {
+      $record = $database->select('audit_chain_log', 'a')
+        ->fields('a', [
+          'id',
+          'channel',
+          'timestamp',
+          'uid',
+          'operation',
+          'entity_type',
+          'bundle',
+          'entity_id',
+          'prev_hash',
+          'row_hash',
+          'key_id',
+        ])
+        ->condition('a.id', $id)
+        ->execute()
+        ->fetch();
+      $this->assertNotFalse($record, sprintf('Expected log row %d to exist.', $id));
+      $this->assertIsObject($record);
+      $row = [
+        'contract_version' => EvidenceExporter::CONTRACT_VERSION,
+        'id' => (int) $record->id,
+        'channel' => (string) $record->channel,
+        'operation' => (string) $record->operation,
+        'timestamp' => (int) $record->timestamp,
+        'uid' => (int) $record->uid,
+        'entity_type' => $record->entity_type,
+        'bundle' => $record->bundle,
+        'entity_id' => $record->entity_id,
+        'prev_hash' => $record->prev_hash,
+        'row_hash' => $record->row_hash,
+        'key_id' => $record->key_id,
+      ];
+      $payload .= json_encode($row, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n";
+    }
+    return $payload;
+  }
+
+  /**
    * Reads exported NDJSON lines (excluding the batch header lines).
    */
   private function exportedRows(string $name = 'evidence.ndjson'): array {
@@ -178,6 +226,28 @@ final class AuditChainEvidenceExporterTest extends KernelTestBase {
       'Row metadata payloads must never leave the system.');
     $this->assertStringNotContainsString('secret-hmac-material', $raw,
       'Signing key material must never leave the system.');
+  }
+
+  /**
+   * Export bytes match the previous release: id order, same JSON flags.
+   *
+   * Each expected row is loaded by primary key, independently of the
+   * ordered scan, then encoded the way EvidenceExporter encodes it. A gap
+   * in the log must not change that contract.
+   */
+  public function testExportNdjsonMatchesIdOrderContract(): void {
+    $this->writeRows(4);
+    $this->container->get('database')->delete('audit_chain_log')
+      ->condition('id', 2)
+      ->execute();
+
+    $exporter = \Drupal::service('audit_chain.evidence_exporter');
+    $run = $exporter->exportTo($this->destination());
+    $this->assertTrue($run['ok']);
+    $this->assertSame(3, $run['delivered']);
+
+    $actual = (string) file_get_contents(str_replace('file://', '', $this->destination()));
+    $this->assertSame($this->ndjsonForIds([1, 3, 4]), $actual);
   }
 
   /**

@@ -397,16 +397,11 @@ final class AuditChainLogger implements AuditChainLoggerInterface {
       $prevRowHash = '';
     }
 
-    $result = $this->database->select('audit_chain_log', 'l')
-      ->fields('l')
-      ->orderBy('id', 'ASC')
-      ->execute();
-
     $unkeyedRows = 0;
     $unkeyedThrough = NULL;
     $seenKeyed = FALSE;
     $unkeyedAfterKeyed = FALSE;
-    foreach ($result as $record) {
+    foreach (LogRowScan::inIdOrder($this->database) as $record) {
       $record = (array) $record;
       $id = (int) $record['id'];
 
@@ -568,13 +563,8 @@ final class AuditChainLogger implements AuditChainLoggerInterface {
     // Reuse the exact active material that will sign the seal so a dynamic key
     // provider cannot change between the precondition and the write.
     $keys = [$keyId => $keyMaterial['value']] + $this->verificationKeys();
-    $rows = $this->database->select('audit_chain_log', 'l')
-      ->fields('l')
-      ->condition('id', $throughId, '<=')
-      ->orderBy('id', 'ASC')
-      ->execute();
     $chained = 0;
-    foreach ($rows as $record) {
+    foreach (LogRowScan::inIdOrder($this->database, NULL, 0, $throughId) as $record) {
       $record = (array) $record;
       if ($record['row_hash'] === NULL || $record['row_hash'] === '') {
         continue;
@@ -988,13 +978,8 @@ final class AuditChainLogger implements AuditChainLoggerInterface {
    * Only chained rows (non-empty row_hash) contribute.
    */
   private function computePrefixDigest(int $throughId): string {
-    $result = $this->database->select('audit_chain_log', 'l')
-      ->fields('l', ['id', 'row_hash'])
-      ->condition('id', $throughId, '<=')
-      ->orderBy('id', 'ASC')
-      ->execute();
     $parts = [];
-    foreach ($result as $record) {
+    foreach (LogRowScan::inIdOrder($this->database, ['id', 'row_hash'], 0, $throughId) as $record) {
       if ($record->row_hash === NULL || $record->row_hash === '') {
         continue;
       }

@@ -152,33 +152,30 @@ final class EvidenceExporter {
     $checkpointId = (int) ($checkpoint['last_id'] ?? 0);
     $afterId = $fromId !== NULL ? $fromId - 1 : $checkpointId;
 
-    $query = $this->database->select('audit_chain_log', 'a')
-      ->fields('a', [
-        'id',
-        'channel',
-        'timestamp',
-        'uid',
-        'operation',
-        'entity_type',
-        'bundle',
-        'entity_id',
-        'prev_hash',
-        'row_hash',
-        'key_id',
-      ])
-      ->condition('a.id', $afterId, '>')
-      ->orderBy('a.id', 'ASC');
+    $alter = NULL;
     if ($channel !== NULL && $channel !== '') {
-      $query->condition('a.channel', $channel);
+      $alter = static function ($query) use ($channel): void {
+        $query->condition('l.channel', $channel);
+      };
     }
-    if ($limit !== NULL && $limit > 0) {
-      $query->range(0, $limit);
-    }
+    $rowLimit = ($limit !== NULL && $limit > 0) ? $limit : NULL;
 
     $payload = '';
     $count = 0;
     $lastId = $afterId;
-    foreach ($query->execute() as $record) {
+    foreach (LogRowScan::inIdOrder($this->database, [
+      'id',
+      'channel',
+      'timestamp',
+      'uid',
+      'operation',
+      'entity_type',
+      'bundle',
+      'entity_id',
+      'prev_hash',
+      'row_hash',
+      'key_id',
+    ], $afterId, NULL, $rowLimit, $alter) as $record) {
       // The throw is defensive: exported columns are machine data, but a
       // storage backend that admits invalid UTF-8 could still poison one row,
       // and that must fail the run with a structured reason — not fatal cron.

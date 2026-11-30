@@ -24,8 +24,8 @@ use PHPUnit\Framework\Attributes\Group;
  * The test disables sequential scans and sorts for its session and runs
  * EXPLAIN on each statement the module issued. A statement that could only
  * be answered by a scan or a sort still shows that node, so it fails here
- * whatever the table size. Ordered full-range reads (an ORDER BY without a
- * LIMIT) read every row in the range anyway and are out of scope.
+ * whatever the table size. Ordered full-range reads (verification, prefix
+ * sealing and exports) are covered by OrderedFullRangeReadPlanTest.
  *
  * @group audit_chain
  */

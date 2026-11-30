@@ -83,6 +83,7 @@ final class ArchiveBundleAndWitnessTest extends KernelTestBase {
       'through_id' => 2,
       'row_count' => 2,
     ], $first['manifest']['window']);
+    $this->assertSame([1, 2], array_column($first['rows'], 'id'));
     $stored = $this->container->get('database')
       ->select('audit_chain_checkpoint', 'c')
       ->fields('c', ['manifest'])

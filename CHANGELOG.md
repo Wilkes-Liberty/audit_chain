@@ -6,6 +6,23 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.13.4] - 2026-11-30
+
+### Fixed
+- On PostgreSQL, reading the last log row no longer scans and sorts the whole
+  `audit_chain_log` table. The pgsql driver renders `orderBy('id', 'DESC')` as
+  `DESC NULLS LAST`, which the primary key cannot serve, and the append path ran
+  that lookup on every event while holding the chain mutex. Last-row and
+  first-row-after lookups now use `MAX(id)` and `MIN(id)` through the primary key
+  on every driver (#3641094).
+- On PostgreSQL, verification, prefix sealing and exports no longer sort the
+  whole `audit_chain_log` table. Drupal's pgsql driver renders `orderBy('id',
+  'ASC')` as `ASC NULLS FIRST`, which the primary key cannot serve. Those reads
+  now walk closed id ranges through the primary key on every driver. Sites that
+  added an `(id DESC NULLS LAST)` workaround index can drop it after this
+  release; use `DROP INDEX CONCURRENTLY`. This release does not create, rename,
+  adopt or drop that index.
+
 ## [1.13.3] - 2026-11-04
 
 ### Changed

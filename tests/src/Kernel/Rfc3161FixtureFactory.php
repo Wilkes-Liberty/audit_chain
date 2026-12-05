@@ -139,13 +139,6 @@ final class Rfc3161FixtureFactory {
   }
 
   /**
-   * Rejected TimeStampResp with no token.
-   */
-  public function rejectedResponse(): string {
-    return Rfc3161Asn1::encodeTimeStampResp(2, NULL);
-  }
-
-  /**
    * CMS TimeStampToken for one imprint.
    */
   public function token(string $imprint, string $nonce, string $policy, ?int $genTime = NULL): string {

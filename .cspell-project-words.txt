@@ -17,9 +17,7 @@ decryptable
 dedup
 desync
 devnet
-econtent
 eku
-encap
 esplora
 exfiltration
 extn

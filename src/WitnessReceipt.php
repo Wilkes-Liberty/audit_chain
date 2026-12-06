@@ -6,10 +6,12 @@ namespace Drupal\audit_chain;
 
 /**
  * Opaque receipt returned by a witness backend.
+ *
+ * Status is pending or confirmed. The receipt table's submitted column is a
+ * timestamp, not a status value.
  */
 final class WitnessReceipt {
 
-  public const STATUS_SUBMITTED = 'submitted';
   public const STATUS_PENDING = 'pending';
   public const STATUS_CONFIRMED = 'confirmed';
 
@@ -17,7 +19,6 @@ final class WitnessReceipt {
    * Valid persisted receipt states.
    */
   private const STATUSES = [
-    self::STATUS_SUBMITTED,
     self::STATUS_PENDING,
     self::STATUS_CONFIRMED,
   ];

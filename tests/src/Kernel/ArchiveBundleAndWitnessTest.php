@@ -348,7 +348,7 @@ final class InMemoryWitnessBackend implements IdentifiedWitnessBackendInterface 
     return new WitnessReceipt(
       'memory-receipt',
       $this->id(),
-      WitnessReceipt::STATUS_SUBMITTED,
+      WitnessReceipt::STATUS_PENDING,
       'opaque-test-token',
     );
   }

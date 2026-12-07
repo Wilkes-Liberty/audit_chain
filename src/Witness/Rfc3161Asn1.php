@@ -44,10 +44,6 @@ final class Rfc3161Asn1 {
 
   public const OID_SIGNED_DATA = '1.2.840.113549.1.7.2';
 
-  public const OID_DATA = '1.2.840.113549.1.7.1';
-
-  public const OID_TST_INFO = '1.2.840.113549.1.9.16.1.4';
-
   public const OID_TIME_STAMPING = '1.3.6.1.5.5.7.3.8';
 
   public const OID_EKU = '2.5.29.37';
@@ -494,9 +490,12 @@ final class Rfc3161Asn1 {
   }
 
   /**
-   * Reads the signer certificate and CMS digest/signature algorithms.
+   * Reads CMS digest and signature algorithm OIDs from SignedData.
    *
-   * @return array{digest_algs: list<string>, signature_algs: list<string>, econtent_type: string}
+   * Encapsulated content type is not returned. Verify already treats
+   * the CMS bytes as TSTInfo regardless of that OID.
+   *
+   * @return array{digest_algs: list<string>, signature_algs: list<string>}
    *   OIDs taken from SignedData. The signer cert comes from CMS verify.
    */
   public static function cmsAlgorithms(string $cms): array {
@@ -526,11 +525,6 @@ final class Rfc3161Asn1 {
         }
       }
     }
-    $encap = $signedData[2]['content'] ?? NULL;
-    $econtent = '';
-    if (is_array($encap) && isset($encap[0])) {
-      $econtent = self::oidFromNode($encap[0]);
-    }
     $signerInfos = self::lastSet($signedData);
     $signatureAlgs = [];
     if (is_array($signerInfos)) {
@@ -553,7 +547,6 @@ final class Rfc3161Asn1 {
     return [
       'digest_algs' => $digestAlgs,
       'signature_algs' => $signatureAlgs,
-      'econtent_type' => $econtent,
     ];
   }
 

@@ -137,8 +137,8 @@ public function verify(WitnessReceipt $receipt, string $digestHex): WitnessVerdi
 The manager passes only the digest and the public checkpoint contract name. It
 never passes a row, metadata, channel name, actor, entity identifier, seal
 context, recovery context, or key material. Receipts persist a bounded id,
-backend id, `submitted` / `pending` / `confirmed` status, submission and update
-times, checkpoint digest, and opaque token.
+backend id, `pending` / `confirmed` status, submission and update times,
+checkpoint digest, and opaque token.
 
 A backend registered with the manager implements
 `IdentifiedWitnessBackendInterface`, which adds only a stable configuration id

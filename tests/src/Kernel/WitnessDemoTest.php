@@ -11,6 +11,7 @@ use Drupal\Component\Serialization\Yaml;
 use Drupal\Core\Site\Settings;
 use Drupal\key\Entity\Key;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\Tests\audit_chain\Unit\ScriptedWitnessTransport;
 use PHPUnit\Framework\Attributes\Group;
 
 /**

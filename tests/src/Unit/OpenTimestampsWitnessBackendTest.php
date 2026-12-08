@@ -31,9 +31,9 @@ final class OpenTimestampsWitnessBackendTest extends UnitTestCase {
   private const HEADER = '010000002222222222222222222222222222222222222222222222222222222222222222111111111111111111111111111111111111111111111111111111111111111100f15365ffff001d00000000';
 
   /**
-   * Scripted HTTP double.
+   * Scripted HTTP double shared with the kernel witness tests.
    */
-  private UnitScriptedWitnessTransport $transport;
+  private ScriptedWitnessTransport $transport;
 
   /**
    * Backend under test.
@@ -45,7 +45,7 @@ final class OpenTimestampsWitnessBackendTest extends UnitTestCase {
    */
   protected function setUp(): void {
     parent::setUp();
-    $this->transport = new UnitScriptedWitnessTransport();
+    $this->transport = new ScriptedWitnessTransport();
     $this->backend = $this->backend($this->transport);
   }
 

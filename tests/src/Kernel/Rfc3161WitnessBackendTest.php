@@ -11,6 +11,7 @@ use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\key\Entity\Key;
+use Drupal\Tests\audit_chain\Unit\ScriptedWitnessTransport;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -24,7 +25,7 @@ final class Rfc3161WitnessBackendTest extends KernelTestBase {
   use AuditChainSchemaTrait;
 
   /**
-   * Scripted HTTP double shared with WitnessBackendsTest.
+   * Scripted HTTP double shared with the other witness tests.
    */
   private ScriptedWitnessTransport $transport;
 

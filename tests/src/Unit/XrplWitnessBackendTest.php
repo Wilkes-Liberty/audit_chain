@@ -34,9 +34,9 @@ final class XrplWitnessBackendTest extends UnitTestCase {
   private const SINK = 'rSink11111111111111111111111111';
 
   /**
-   * Scripted HTTP double.
+   * Scripted HTTP double shared with the kernel witness tests.
    */
-  private UnitScriptedWitnessTransport $transport;
+  private ScriptedWitnessTransport $transport;
 
   /**
    * Backend under test.
@@ -49,7 +49,7 @@ final class XrplWitnessBackendTest extends UnitTestCase {
   protected function setUp(): void {
     parent::setUp();
     new Settings(['audit_chain_witness_xrpl_token' => 'relay-test-token']);
-    $this->transport = new UnitScriptedWitnessTransport();
+    $this->transport = new ScriptedWitnessTransport();
     $this->backend = $this->backend($this->xrplConfig());
   }
 

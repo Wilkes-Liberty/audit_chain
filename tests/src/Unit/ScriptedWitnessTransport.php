@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\audit_chain\Kernel;
+namespace Drupal\Tests\audit_chain\Unit;
 
 use Drupal\audit_chain\Witness\WitnessTransportInterface;
 
 /**
  * HTTP double that returns scripted results and records calls.
+ *
+ * Shared by unit and kernel witness tests. Lives under Unit because it has no
+ * Drupal kernel. Items without match, url, or method stay first-in, first-out
+ * so the OpenTimestamps and XRPL unit tests keep their existing queue order.
  */
 final class ScriptedWitnessTransport implements WitnessTransportInterface {
 

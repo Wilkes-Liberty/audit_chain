@@ -6,6 +6,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.13.5] - 2026-12-07
+
+### Changed
+- Drop unused RFC 3161 surface: unread CMS data and timestamp-info OID
+  constants, an encapsulated-content type parse that no caller reads, and the
+  uncalled rejected-response fixture helper.
+- Drop the unused witness receipt status `submitted`. Production backends
+  only persist `pending` or `confirmed`; the archival contract now matches.
+  The receipt table's `submitted` column remains the submission timestamp.
+
 ## [1.13.4] - 2026-11-30
 
 ### Fixed

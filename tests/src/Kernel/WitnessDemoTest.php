@@ -162,7 +162,6 @@ final class WitnessDemoTest extends KernelTestBase {
     $this->assertSame(0, $submitted->exitCode, implode("\n", $submitted->lines));
     $this->assertStringContainsString('opentimestamps pending', implode("\n", $submitted->lines));
     $this->assertStringContainsString('xrpl pending', implode("\n", $submitted->lines));
-    // Submit used to write unused receipt_ids; the key stays digest-only.
     $this->assertSame(
       ['digest' => $digest],
       $this->container->get('state')->get(WitnessDemo::STATE_KEY),

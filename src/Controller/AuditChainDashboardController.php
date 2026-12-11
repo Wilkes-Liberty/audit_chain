@@ -77,7 +77,6 @@ final class AuditChainDashboardController extends ControllerBase {
       '#tiles' => $this->widget('tiles', fn() => $this->buildTiles($window), []),
       '#charts' => $this->widget('charts', fn() => $this->buildCharts($window), []),
       '#quick_actions' => $this->widget('quick_actions', fn() => $this->buildQuickActions(), []),
-      // Active window is windows[].active; the template never printed #window.
       '#windows' => $this->widget('windows', fn() => $this->buildWindowLinks($window), []),
       '#attached' => [
         'library' => ['audit_chain/dashboard'],

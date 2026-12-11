@@ -262,7 +262,7 @@ final class AuditChainRequirements {
   }
 
   /**
-   * Reports the scheduled-verification health (d.o #3616535).
+   * Reports the scheduled-verification health.
    *
    * Classification is ScheduledVerificationIntegrity::classify() via
    * ScheduledVerificationPresentation::snapshot(); this method maps that

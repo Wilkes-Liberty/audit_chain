@@ -99,7 +99,7 @@ interface AuditChainLoggerInterface {
    *   unsigned_prefix: bool
    *   }
    *   Additive shape: read the keys you need. 'sealed_through' / 'seal_intact'
-   *   describe an operator seal over a historical unverifiable prefix (#5).
+   *   describe an operator seal over a historical unverifiable prefix.
    *   `seal_intact` is FALSE for both a changed prefix and a foreign seal;
    *   inspect `reason` to distinguish them.
    *   'verified_from' is the first post-seal row id that was content-checked,

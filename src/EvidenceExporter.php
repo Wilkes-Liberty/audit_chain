@@ -12,7 +12,7 @@ use GuzzleHttp\Exception\GuzzleException;
 use Psr\Log\LoggerInterface;
 
 /**
- * Pushes chain rows to an off-system evidence destination (d.o #3616535).
+ * Pushes chain rows to an off-system evidence destination.
  *
  * Local-only evidence shares fate with the system it audits: an attacker (or
  * a failure) that reaches the database reaches the record of the reach. This

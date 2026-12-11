@@ -15,7 +15,7 @@ use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Kernel tests for the off-system evidence export (d.o #3616535, part 2).
+ * Kernel tests for the off-system evidence export.
  *
  * Local-only evidence does not leave the writer's trust boundary. The contract
  * under test: verified chain rows export as versioned, data-minimized NDJSON

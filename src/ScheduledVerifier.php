@@ -16,7 +16,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * Runs chain verification on a schedule and records its health durably.
  *
  * Keyed chain integrity is valuable only when verification is routinely
- * executed and a failure leaves the writer's trust boundary (d.o #3616535).
+ * executed and a failure leaves the writer's trust boundary.
  * A foreign prefix seal remains a fail-closed, export-blocking result, but is
  * logged as an advisory and does not dispatch the tampering-oriented failure
  * event. Verification is strictly read-only: a failing chain is never

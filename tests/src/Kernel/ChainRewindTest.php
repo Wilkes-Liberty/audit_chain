@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * A database restore that leaves a consistent chain (d.o #3627532).
+ * A database restore that leaves a consistent chain.
  *
  * The high-water mark is the latest confirmed XRPL witness. Receipts and
  * checkpoints live in the same database, so the test deletes them with the

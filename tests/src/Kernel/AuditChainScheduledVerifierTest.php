@@ -13,7 +13,7 @@ use Psr\Log\AbstractLogger;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Kernel tests for scheduled keyed verification (d.o #3616535, part 1).
+ * Kernel tests for scheduled keyed verification.
  *
  * Keyed chain integrity is valuable only when verification runs routinely and
  * a failure leaves the writer's trust boundary. The contract under test:

@@ -96,6 +96,7 @@ final class DestinationPolicy {
     if ($numeric === FALSE) {
       return FALSE;
     }
+    // FILTER_FLAG_NO_PRIV_RANGE does not treat 100.64.0.0/10 as private.
     $cgnat = ip2long('100.64.0.0');
     return $cgnat !== FALSE && ($numeric & 0xffc00000) !== $cgnat;
   }

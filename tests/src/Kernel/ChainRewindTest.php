@@ -9,11 +9,10 @@ use Drupal\audit_chain\Event\AuditChainVerificationFailedEvent;
 use Drupal\audit_chain\RewindDetector;
 use Drupal\audit_chain\WitnessManager;
 use Drupal\audit_chain\WitnessVerdict;
-use Drupal\audit_chain\Witness\WitnessDnsResolverInterface;
-use Drupal\audit_chain\Witness\WitnessTransportInterface;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\key\Entity\Key;
+use Drupal\Tests\audit_chain\Unit\ScriptedWitnessTransport;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -37,9 +36,9 @@ final class ChainRewindTest extends KernelTestBase {
   private const SINK = 'rSink11111111111111111111111111';
 
   /**
-   * Scripted HTTP double.
+   * Scripted HTTP double shared with the other witness tests.
    */
-  private RewindScriptTransport $transport;
+  private ScriptedWitnessTransport $transport;
 
   /**
    * Failure events captured during the test.
@@ -64,9 +63,9 @@ final class ChainRewindTest extends KernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
-    $this->transport = new RewindScriptTransport();
+    $this->transport = new ScriptedWitnessTransport();
     $this->container->set('audit_chain.witness_transport', $this->transport);
-    $this->container->set('audit_chain.witness_dns', new RewindMapDns([
+    $this->container->set('audit_chain.witness_dns', new MapWitnessDns([
       'read.example' => ['1.1.1.1'],
       'relay.example' => ['1.1.1.1'],
     ]));
@@ -484,74 +483,6 @@ final class ChainRewindTest extends KernelTestBase {
       ];
     }
     return $rows;
-  }
-
-}
-
-/**
- * HTTP double that returns scripted results and records calls.
- */
-final class RewindScriptTransport implements WitnessTransportInterface {
-
-  /**
-   * Recorded requests.
-   *
-   * @var list<array{method: string, url: string, body: string, headers: array<string, string>}>
-   */
-  public array $calls = [];
-
-  /**
-   * Scripted results.
-   *
-   * @var list<array{status: int, body: string}>
-   */
-  public array $script = [];
-
-  /**
-   * {@inheritdoc}
-   */
-  public function request(string $method, string $url, string $body, array $headers, int $maxBytes = 10000): array {
-    $this->calls[] = [
-      'method' => $method,
-      'url' => $url,
-      'body' => $body,
-      'headers' => $headers,
-    ];
-    if ($this->script === []) {
-      throw new \RuntimeException('unexpected_witness_request');
-    }
-    $next = array_shift($this->script);
-    if (strlen($next['body']) > $maxBytes) {
-      throw new \RuntimeException('response_too_large');
-    }
-    return $next;
-  }
-
-}
-
-/**
- * DNS double keyed by hostname.
- */
-final class RewindMapDns implements WitnessDnsResolverInterface {
-
-  /**
-   * Stores the hostname map.
-   *
-   * @param array<string, list<string>> $map
-   *   Hostnames to the addresses a lookup would return.
-   */
-  public function __construct(
-    private array $map,
-  ) {}
-
-  /**
-   * {@inheritdoc}
-   */
-  public function resolve(string $host): array {
-    if (!array_key_exists($host, $this->map)) {
-      throw new \RuntimeException('dns_unmapped');
-    }
-    return $this->map[$host];
   }
 
 }

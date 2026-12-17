@@ -50,7 +50,7 @@ final class WitnessDemoTest extends KernelTestBase {
       'relay.example' => ['1.1.1.1'],
       'read.example' => ['1.1.1.1'],
     ]));
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturn(1790000000);
     $time->method('getCurrentTime')->willReturn(1790000000);
     $this->container->set('datetime.time', $time);

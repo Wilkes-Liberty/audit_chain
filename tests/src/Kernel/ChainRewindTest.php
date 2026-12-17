@@ -390,7 +390,7 @@ final class ChainRewindTest extends KernelTestBase {
    *   Optional verify() double. Arguments are receipt id and digest.
    */
   private function openTimestampsDetector(?callable $verify = NULL): RewindDetector {
-    $witnesses = $this->createMock(WitnessManager::class);
+    $witnesses = $this->createStub(WitnessManager::class);
     $witnesses->method('verify')->willReturnCallback(
       $verify ?? static fn (): WitnessVerdict => new WitnessVerdict(TRUE, 'confirmed'),
     );

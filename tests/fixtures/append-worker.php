@@ -79,7 +79,7 @@ $builder = new class('appendWorker') extends TestCase {
    * Supplies isolated verification state for the recovery worker.
    */
   public function recoveryState(): StateInterface {
-    return $this->createMock(StateInterface::class);
+    return $this->createStub(StateInterface::class);
   }
 
   /**
@@ -87,22 +87,22 @@ $builder = new class('appendWorker') extends TestCase {
    */
   public function build(array $options, bool $recovery = FALSE): AuditChainLogger {
     Database::addConnectionInfo('worker', 'default', $options);
-    $config = $this->createMock(ImmutableConfig::class);
+    $config = $this->createStub(ImmutableConfig::class);
     $config->method('get')->willReturnMap([
       ['hash_key', $recovery ? 'recovery_key' : 'serialization_test'],
       ['encryption_profile', NULL],
       ['stream_enabled', FALSE],
       ['stream_exclude_dblog', FALSE],
     ]);
-    $factory = $this->createMock(ConfigFactoryInterface::class);
+    $factory = $this->createStub(ConfigFactoryInterface::class);
     $factory->method('get')->willReturn($config);
-    $key = $this->createMock(Key::class);
+    $key = $this->createStub(Key::class);
     $key->method('getKeyValue')->willReturn($recovery ? 'synthetic-recovery-secret' : 'synthetic-serialization-key');
-    $keys = $this->createMock(KeyRepositoryInterface::class);
+    $keys = $this->createStub(KeyRepositoryInterface::class);
     $keys->method('getKey')->willReturn($key);
-    $account = $this->createMock(AccountProxyInterface::class);
+    $account = $this->createStub(AccountProxyInterface::class);
     $account->method('id')->willReturn(0);
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturn(1);
     return new AuditChainLogger(
       Database::getConnection('default', 'worker'),
@@ -112,9 +112,9 @@ $builder = new class('appendWorker') extends TestCase {
       $time,
       $keys,
       new NullLogger(),
-      $this->createMock(EncryptServiceInterface::class),
-      $this->createMock(EntityTypeManagerInterface::class),
-      $this->createMock(StateInterface::class),
+      $this->createStub(EncryptServiceInterface::class),
+      $this->createStub(EntityTypeManagerInterface::class),
+      $this->createStub(StateInterface::class),
       // stream_enabled is FALSE in this fixture; the sink is unused.
       new NullLogger(),
     );

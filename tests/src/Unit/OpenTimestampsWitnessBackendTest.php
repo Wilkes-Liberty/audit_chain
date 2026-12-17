@@ -207,7 +207,7 @@ final class OpenTimestampsWitnessBackendTest extends UnitTestCase {
    * Builds the backend with a scripted transport.
    */
   private function backend(WitnessTransportInterface $transport): OpenTimestampsWitnessBackend {
-    $config = $this->createMock(ImmutableConfig::class);
+    $config = $this->createStub(ImmutableConfig::class);
     $config->method('get')->willReturnCallback(static function (string $key) {
       return $key === 'witness_opentimestamps' ? [
         'calendars' => ['https://calendar.example'],
@@ -219,11 +219,11 @@ final class OpenTimestampsWitnessBackendTest extends UnitTestCase {
         'min_depth' => 6,
       ] : NULL;
     });
-    $factory = $this->createMock(ConfigFactoryInterface::class);
+    $factory = $this->createStub(ConfigFactoryInterface::class);
     $factory->method('get')->with('audit_chain.settings')->willReturn($config);
-    $dns = $this->createMock(WitnessDnsResolverInterface::class);
+    $dns = $this->createStub(WitnessDnsResolverInterface::class);
     $dns->method('resolve')->willReturn(['1.1.1.1']);
-    $uuid = $this->createMock(UuidInterface::class);
+    $uuid = $this->createStub(UuidInterface::class);
     $uuid->method('generate')->willReturn('11111111-1111-1111-1111-111111111111');
     return new OpenTimestampsWitnessBackend($factory, $transport, $dns, $uuid);
   }

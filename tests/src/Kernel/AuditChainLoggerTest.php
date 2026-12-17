@@ -1128,7 +1128,7 @@ final class AuditChainLoggerTest extends KernelTestBase {
    */
   public function testPrunePreservesSharedHistory(): void {
     $now = 1800000000;
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturnCallback(static function () use (&$now): int {
       return $now;
     });
@@ -1163,7 +1163,7 @@ final class AuditChainLoggerTest extends KernelTestBase {
    */
   public function testPrunePreservesSealAndFailedVerdict(): void {
     $now = 1800000000;
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturnCallback(static function () use (&$now): int {
       return $now;
     });

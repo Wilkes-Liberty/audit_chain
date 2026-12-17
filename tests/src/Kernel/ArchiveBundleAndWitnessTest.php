@@ -36,7 +36,7 @@ final class ArchiveBundleAndWitnessTest extends KernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturn(1790000000);
     $time->method('getCurrentTime')->willReturn(1790000000);
     $this->container->set('datetime.time', $time);

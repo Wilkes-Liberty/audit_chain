@@ -71,9 +71,9 @@ final class AuditChainChartRendererTest extends KernelTestBase {
    * @covers ::render
    */
   public function testSvgFallbackWhenChartsHasNoLibraryPlugin(): void {
-    $moduleHandler = $this->createMock(ModuleHandlerInterface::class);
+    $moduleHandler = $this->createStub(ModuleHandlerInterface::class);
     $moduleHandler->method('moduleExists')->with('charts')->willReturn(TRUE);
-    $manager = $this->createMock(PluginManagerInterface::class);
+    $manager = $this->createStub(PluginManagerInterface::class);
     $manager->method('getDefinitions')->willReturn([]);
     $renderer = new AuditChainChartRenderer($moduleHandler, $manager);
     $build = $renderer->render('donut', ['Keyed' => 3, 'Unkeyed' => 5], ['title' => 'Keyed vs unkeyed']);
@@ -88,9 +88,9 @@ final class AuditChainChartRendererTest extends KernelTestBase {
    * @covers ::render
    */
   public function testChartsElementWhenLibraryPluginExists(): void {
-    $moduleHandler = $this->createMock(ModuleHandlerInterface::class);
+    $moduleHandler = $this->createStub(ModuleHandlerInterface::class);
     $moduleHandler->method('moduleExists')->with('charts')->willReturn(TRUE);
-    $manager = $this->createMock(PluginManagerInterface::class);
+    $manager = $this->createStub(PluginManagerInterface::class);
     $manager->method('getDefinitions')->willReturn(['chartjs' => []]);
     $renderer = new AuditChainChartRenderer($moduleHandler, $manager);
     $build = $renderer->render('donut', ['Keyed' => 3], ['title' => 'Keyed vs unkeyed']);

@@ -72,7 +72,7 @@ final class WitnessBackendsTest extends KernelTestBase {
     $this->transport = new ScriptedWitnessTransport();
     $this->container->set('audit_chain.witness_transport', $this->transport);
     $this->container->set('audit_chain.witness_dns', new MapWitnessDns($this->publicDns()));
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturn(1790000000);
     $time->method('getCurrentTime')->willReturn(1790000000);
     $this->container->set('datetime.time', $time);

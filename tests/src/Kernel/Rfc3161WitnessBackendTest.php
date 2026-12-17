@@ -61,7 +61,7 @@ final class Rfc3161WitnessBackendTest extends KernelTestBase {
       'tsa.example' => ['1.1.1.1'],
       'ocsp.example' => ['1.1.1.1'],
     ]));
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturn($this->now);
     $time->method('getCurrentTime')->willReturn($this->now);
     $this->container->set('datetime.time', $time);

@@ -3,15 +3,22 @@ name: Tests
 # Runs the PHPUnit suite on every PR and on push to 1.x.
 #
 # The matrix mirrors mcp_sentinel's, and for the same reason: the support floor
-# is the oldest branch upstream still supports, not the one we happen to run —
-# and a support claim CI does not exercise is not a claim. Per endoflife.date on
-# 2026-07-28 the live core branches are 10.6 and 11.3 (both EOL 2026-12-16) and
-# 11.4 (EOL 2027-07-07), so the floors are 10.6 and 11.3, plus the ceiling.
-# Drupal 12 is declared on the base module but is not a matrix leg: Key and
-# Encrypt have not declared ^12, so that install cannot resolve.
+# is the oldest branch the module still declares, not only the one currently
+# under security coverage — a support claim CI does not exercise is not a
+# claim. Per endoflife.date on 2026-12-17 the live core branches are 12.0
+# (EOL 2027-08-18), 11.5 (EOL 2027-08-18) and 11.4 (EOL 2027-04-21). 10.6 and
+# 11.3 left security support on 2026-12-11; they stay in the matrix because
+# composer.json and audit_chain.info.yml still declare them. The ceiling is
+# current 11.x.
+#
+# Drupal 12 is declared on the base module. Key and Encrypt declare ^12, so
+# `composer require drupal/audit_chain` against ^12 can resolve. A Drupal 12
+# PHPUnit leg is still omitted: this workflow requires drush/drush:^13 for
+# the recovery CLI, and Drush 13 needs Symfony 6/7 while Drupal 12 ships 8
+# (Guzzle 8). audit_chain_mcp and MCP Sentinel also do not claim 12.
 #
 # `constraint` is spelled out per leg rather than derived from `drupal`: ^11.3
-# means ">=11.3 <12" and resolves to 11.4, so a leg built that way silently
+# means ">=11.3 <12" and resolves to 11.5, so a leg built that way silently
 # retests the ceiling. A floor leg pins its minor (~11.3.0); the ceiling floats.
 #
 # RFC 3161 (DEV-1010) uses PHP's openssl extension so a host that loads

@@ -13,6 +13,7 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for the off-system evidence export.
@@ -26,8 +27,11 @@ use PHPUnit\Framework\Attributes\Group;
  * so unverified evidence is never presented as verified.
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class AuditChainEvidenceExporterTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;

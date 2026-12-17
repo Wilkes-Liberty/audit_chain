@@ -8,6 +8,7 @@ use Drupal\Core\Site\Settings;
 use Drupal\key\Entity\Key;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Optional live smoke against public calendars and an XRPL testnet relay.
@@ -15,8 +16,11 @@ use PHPUnit\Framework\Attributes\Group;
  * Skipped unless AUDIT_CHAIN_LIVE_WITNESS=1. CI does not set that variable.
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class WitnessLiveSmokeTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;

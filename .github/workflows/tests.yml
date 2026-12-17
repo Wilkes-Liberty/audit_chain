@@ -3,23 +3,19 @@ name: Tests
 # Runs the PHPUnit suite on every PR and on push to 1.x.
 #
 # The matrix mirrors mcp_sentinel's, and for the same reason: the support floor
-# is the oldest branch the module still declares, not only the one currently
-# under security coverage — a support claim CI does not exercise is not a
-# claim. Per endoflife.date on 2026-12-17 the live core branches are 12.0
-# (EOL 2027-08-18), 11.5 (EOL 2027-08-18) and 11.4 (EOL 2027-04-21). 10.6 and
-# 11.3 left security support on 2026-12-11; they stay in the matrix because
-# composer.json and audit_chain.info.yml still declare them. The ceiling is
-# current 11.x.
-#
-# Drupal 12 is declared on the base module. Key and Encrypt declare ^12, so
-# `composer require drupal/audit_chain` against ^12 can resolve. A Drupal 12
-# PHPUnit leg is still omitted: this workflow requires drush/drush:^13 for
-# the recovery CLI, and Drush 13 needs Symfony 6/7 while Drupal 12 ships 8
-# (Guzzle 8). audit_chain_mcp and MCP Sentinel also do not claim 12.
+# is the oldest branch this module still claims, not the one we happen to run —
+# and a support claim CI does not exercise is not a claim. Per endoflife.date on
+# 2026-12-17 the live core branches are 12.0 (EOL 2027-08-18), 11.5 (EOL
+# 2027-08-18), and 11.4 (EOL 2027-04-21). 10.6 and 11.3 security support ended
+# 2026-12-11; they remain GitHub floors because composer still claims
+# ^10.6 || ^11.3. The D11 ceiling floats (^11 resolves to 11.5). Drupal 12 is a
+# separate base-module leg. Key 8.x-1.x and Encrypt 8.x-3.x declare ^12;
+# audit_chain_mcp stays off that leg because MCP Sentinel does not.
 #
 # `constraint` is spelled out per leg rather than derived from `drupal`: ^11.3
 # means ">=11.3 <12" and resolves to 11.5, so a leg built that way silently
-# retests the ceiling. A floor leg pins its minor (~11.3.0); the ceiling floats.
+# retests the D11 ceiling. A floor leg pins its minor (~11.3.0); ceilings
+# float (^11, ^12).
 #
 # RFC 3161 (DEV-1010) uses PHP's openssl extension so a host that loads
 # the OpenSSL 3 FIPS provider gets validated crypto. The dedicated
@@ -32,8 +28,10 @@ name: Tests
 #
 # phpunit is pinned per leg because Drupal 10's core-dev hard-requires ^9.6,
 # which predates PHP 8 attributes — it ignores an attribute it cannot read
-# rather than erroring. That is why the suite carries annotations alongside its
-# attributes, and why both legs must report the same test count.
+# rather than erroring. Drupal 12's core-dev requires ^12.5, which reads
+# attributes only. That is why the suite carries annotations alongside its
+# attributes, and why the 10.6 / 11.x / 12 unit and kernel collections must
+# report the same test count. The MCP floor does not apply on Drupal 12.
 #
 # Note on injection safety: every ${{ }} below is a matrix value or a workflow
 # identifier, never event-controlled text, and none is interpolated into a
@@ -77,6 +75,23 @@ jobs:
             phpunit: '^11.5'
             database: sqlite
             connection: 'sqlite://localhost/:memory:'
+
+          # Drupal 12: PHP 8.5 and PHPUnit 12.5, which is what core-dev ^12
+          # installs. core_source: D12 release packages omit core/tests
+          # (bootstrap.php); install drupal/core from git so PHPUnit can
+          # boot. skip_mcp: audit_chain_mcp and MCP Sentinel do not
+          # declare ^12. skip_cli: Drush 13 does not resolve against
+          # Drupal 12's Symfony 8, and Drush 15 does not load module
+          # commands, which recovery-cli.sh needs.
+          - drupal: '12'
+            constraint: '^12'
+            php: '8.5'
+            phpunit: '^12.5'
+            database: sqlite
+            connection: 'sqlite://localhost/:memory:'
+            core_source: '1'
+            skip_mcp: '1'
+            skip_cli: '1'
 
           # Cross-process append serialization needs a server database. SQLite
           # in-memory cannot share a mutex across processes, so those tests
@@ -138,6 +153,7 @@ jobs:
       - name: Scaffold a Drupal site
         env:
           DRUPAL_CONSTRAINT: ${{ matrix.constraint }}
+          CORE_SOURCE: ${{ matrix.core_source }}
         run: |
           retry() {
             rc=0
@@ -162,6 +178,12 @@ jobs:
           composer config --no-plugins allow-plugins.drupal/core-composer-scaffold true
           composer config --no-plugins allow-plugins.drupal/core-project-message true
           composer config --no-plugins allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          # Drupal 12 tagged releases ship without core/tests. PHPUnit needs
+          # tests/bootstrap.php, so install drupal/core from source on that
+          # leg. Must be set before the first composer require.
+          if [ "${CORE_SOURCE}" = "1" ]; then
+            composer config preferred-install.drupal/core source
+          fi
           # Install the working copy, not a released package.
           composer config repositories.audit_chain path ../module
 
@@ -170,6 +192,7 @@ jobs:
         env:
           DRUPAL_CONSTRAINT: ${{ matrix.constraint }}
           PHPUNIT_VERSION: ${{ matrix.phpunit }}
+          SKIP_CLI: ${{ matrix.skip_cli }}
         run: |
           retry() {
             rc=0
@@ -194,10 +217,17 @@ jobs:
             composer config policy.advisories.block false
           fi
           retry composer require -W --no-interaction --no-progress "drupal/audit_chain:*@dev"
+          require_args=(
+            "drupal/core-dev:${DRUPAL_CONSTRAINT}"
+            "phpunit/phpunit:${PHPUNIT_VERSION}"
+          )
+          # Drush 13 is the CLI recovery-cli.sh uses on Drupal 10/11.
+          # Leave it off Drupal 12: it cannot resolve against Symfony 8.
+          if [ "${SKIP_CLI}" != "1" ]; then
+            require_args+=("drush/drush:^13")
+          fi
           retry composer require -W --dev --no-interaction --no-progress \
-            "drupal/core-dev:${DRUPAL_CONSTRAINT}" \
-            "phpunit/phpunit:${PHPUNIT_VERSION}" \
-            "drush/drush:^13"
+            "${require_args[@]}"
 
       - name: Assert the versions actually under test
         working-directory: drupal
@@ -264,11 +294,10 @@ jobs:
           MIN_TESTS: '227'
         run: |
           set -euo pipefail
-          # Absolute -c path: AuditChainLoggerTest and RecoverySegmentsTest
-          # declare @runTestsInSeparateProcesses (they spawn append-worker.php
-          # or mutate the DB connection), and a child process does not inherit
-          # this working directory. PHPUnit 9.6 passes a relative path straight
-          # through, so every child dies on "Could not read phpunit.xml.dist".
+          # Absolute -c path: Drupal 12 throws unless every kernel test
+          # class declares #[RunTestsInSeparateProcesses], and PHPUnit 9.6
+          # passes a relative -c path straight through to the child. A
+          # relative path dies with "Could not read phpunit.xml.dist".
           config="${PWD}/web/core/phpunit.xml.dist"
           vendor/bin/phpunit -c "${config}" \
             --log-junit "${PWD}/junit-Kernel.xml" \
@@ -285,6 +314,7 @@ jobs:
           fi
 
       - name: Installed Drush recovery lifecycle (blocking)
+        if: ${{ matrix.skip_cli != '1' }}
         working-directory: drupal
         env:
           AUDIT_CHAIN_CLI_TEST: '1'
@@ -293,9 +323,10 @@ jobs:
       # The optional audit_chain_mcp submodule (#3624446) needs Tool API and MCP
       # Sentinel. They are installed only now, after the base suite and the CLI
       # lifecycle have run against a fixture that holds the base module alone,
-      # so the base module is still proven to need neither. Both packages
-      # support every core version this matrix runs, so every leg runs this.
+      # so the base module is still proven to need neither. Drupal 12 is
+      # skipped: audit_chain_mcp and MCP Sentinel do not declare ^12.
       - name: Install Tool API and MCP Sentinel
+        if: ${{ matrix.skip_mcp != '1' }}
         working-directory: drupal
         run: |
           retry() {
@@ -326,6 +357,7 @@ jobs:
             || { echo "::error::audit_chain is no longer symlinked to the working copy - MCP Sentinel pulled in a released copy"; exit 1; }
 
       - name: PHPUnit — audit_chain_mcp Kernel (blocking)
+        if: ${{ matrix.skip_mcp != '1' }}
         working-directory: drupal
         env:
           SIMPLETEST_DB: ${{ matrix.connection }}

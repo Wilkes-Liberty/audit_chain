@@ -10,6 +10,7 @@ use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\key\Entity\Key;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Single-row lookups on the log must not seq-scan or sort on PostgreSQL.
@@ -28,8 +29,11 @@ use PHPUnit\Framework\Attributes\Group;
  * sealing and exports) are covered by OrderedFullRangeReadPlanTest.
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class LastRowLookupPlanTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;

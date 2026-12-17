@@ -7,6 +7,7 @@ namespace Drupal\Tests\audit_chain\Kernel;
 use Drupal\Component\Serialization\Yaml;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Pins the Drupal 12 compatibility claim so a revert fails CI.
@@ -19,8 +20,11 @@ use PHPUnit\Framework\Attributes\Group;
  * suite starts scoring core and the expanded project file.
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class Drupal12CompatibilityTest extends KernelTestBase {
 
   use RuntimeRequirementsTrait;

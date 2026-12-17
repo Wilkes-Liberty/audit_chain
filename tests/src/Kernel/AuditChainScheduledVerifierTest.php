@@ -11,6 +11,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\key\Entity\Key;
 use Psr\Log\AbstractLogger;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for scheduled keyed verification.
@@ -23,8 +24,11 @@ use PHPUnit\Framework\Attributes\Group;
  * event for consumers — and never rewrites the chain it verified.
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class AuditChainScheduledVerifierTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;

@@ -13,13 +13,17 @@ use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\key\Entity\Key;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Checks archival checkpoints, bundles, and the witness seam.
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class ArchiveBundleAndWitnessTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;
@@ -36,7 +40,7 @@ final class ArchiveBundleAndWitnessTest extends KernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturn(1790000000);
     $time->method('getCurrentTime')->willReturn(1790000000);
     $this->container->set('datetime.time', $time);

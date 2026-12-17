@@ -13,13 +13,17 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\key\Entity\Key;
 use Drupal\Tests\audit_chain\Unit\ScriptedWitnessTransport;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Exercises the RFC 3161 witness against an offline fixture PKI.
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class Rfc3161WitnessBackendTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;
@@ -61,7 +65,7 @@ final class Rfc3161WitnessBackendTest extends KernelTestBase {
       'tsa.example' => ['1.1.1.1'],
       'ocsp.example' => ['1.1.1.1'],
     ]));
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturn($this->now);
     $time->method('getCurrentTime')->willReturn($this->now);
     $this->container->set('datetime.time', $time);

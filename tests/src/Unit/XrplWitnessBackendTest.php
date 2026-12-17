@@ -212,16 +212,16 @@ final class XrplWitnessBackendTest extends UnitTestCase {
    *   Witness XRPL config values.
    */
   private function backend(array $xrpl): XrplWitnessBackend {
-    $config = $this->createMock(ImmutableConfig::class);
+    $config = $this->createStub(ImmutableConfig::class);
     $config->method('get')->willReturnCallback(static function (string $key) use ($xrpl) {
       return $key === 'witness_xrpl' ? $xrpl : NULL;
     });
     $factory = $this->createMock(ConfigFactoryInterface::class);
     $factory->method('get')->with('audit_chain.settings')->willReturn($config);
-    $dns = $this->createMock(WitnessDnsResolverInterface::class);
+    $dns = $this->createStub(WitnessDnsResolverInterface::class);
     $dns->method('resolve')->willReturn(['1.1.1.1']);
     $calls = 0;
-    $uuid = $this->createMock(UuidInterface::class);
+    $uuid = $this->createStub(UuidInterface::class);
     $uuid->method('generate')->willReturnCallback(static function () use (&$calls): string {
       $calls++;
       return sprintf('11111111-1111-1111-1111-%012d', $calls);

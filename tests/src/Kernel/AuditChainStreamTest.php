@@ -16,6 +16,7 @@ use Drupal\syslog\Logger\SysLog;
 use Psr\Log\AbstractLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * SIEM stream routing for successful appends.
@@ -23,10 +24,13 @@ use PHPUnit\Framework\Attributes\Group;
  * @coversDefaultClass \Drupal\audit_chain\AuditChainLogger
  * @covers \Drupal\audit_chain\AuditChainServiceProvider
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[CoversClass(AuditChainLogger::class)]
 #[CoversClass(AuditChainServiceProvider::class)]
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class AuditChainStreamTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;

@@ -13,13 +13,17 @@ use Drupal\key\Entity\Key;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\audit_chain\Unit\ScriptedWitnessTransport;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Exercises the opt-in witness demo against scripted calendars and a relay.
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class WitnessDemoTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;
@@ -50,7 +54,7 @@ final class WitnessDemoTest extends KernelTestBase {
       'relay.example' => ['1.1.1.1'],
       'read.example' => ['1.1.1.1'],
     ]));
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturn(1790000000);
     $time->method('getCurrentTime')->willReturn(1790000000);
     $this->container->set('datetime.time', $time);

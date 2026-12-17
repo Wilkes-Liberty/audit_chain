@@ -6,6 +6,47 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.13.6] - 2026-12-17
+
+### Changed
+- Trim leftover ticket-id asides and two post-cleanup notes from
+  shipped PHP comments. Behavioral sentences stay; CHANGELOG, docs,
+  and CI job comments are untouched.
+
+### Tests
+- Run the Drupal 12 PHPUnit job an earlier unreleased note still
+  describes as omitted. GitHub covers the base module (core installed
+  from source so tests/bootstrap.php is present). The Drush CLI leg
+  stays off, because Drush 13 does not resolve against Drupal 12.
+  GitLab opts into next-major testing against Drupal 12. GitLab
+  Templates follow the Drupal Association recommended ref instead of
+  main. Key and Encrypt now declare Drupal 12; comments that said they
+  had not are gone. PHPUnit 12 fails the run when a mock has no
+  expectations, so doubles that only stub return values are stubs.
+  Drupal 12 also requires every kernel test class to run in its own
+  process. The 11.3 and FIPS legs turn off Composer advisory blocking
+  so the last 11.3 release can still install.
+- Rewrite stale CI comments: Key and Encrypt declare ^12,
+  security-supported Drupal minors on 2026-12-17 are 12.0,
+  11.5 and 11.4, and GitLab PREVIOUS_MINOR is 11.4. A Drupal
+  12 PHPUnit job is still not added: Drush 13 does not resolve
+  against Drupal 12's Symfony 8. The 11.3 and FIPS legs turn
+  off Composer advisory blocking so the last 11.3 release can
+  still install. That minor is out of security support.
+- Drop an unused project-dictionary entry added with the RFC 3161
+  backend. No identifier, comment, or test in the tree used that word.
+- Raise PHPUnit collection floors to the current suite. Unit 16 to
+  45, kernel 210 to 227, MCP 12 to 13, and the OpenSSL 3 FIPS job
+  45 to 79. A runner that drops those tests must fail.
+- Point ChainRewindTest at the shared ScriptedWitnessTransport and
+  MapWitnessDns doubles. The file-local RewindScriptTransport and
+  RewindMapDns copies are deleted. Queued items stay first-in,
+  first-out with status and body only.
+- Share one scripted witness HTTP double between unit and kernel tests.
+  The unit FIFO stub omitted host matching and max-bytes checks, so the
+  two doubles could drift. Kernel tests import the Unit helper; there is
+  no Drupal kernel in the double itself.
+
 ## [1.13.5] - 2026-12-07
 
 ### Changed

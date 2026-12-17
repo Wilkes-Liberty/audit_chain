@@ -9,6 +9,7 @@ use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\key\Entity\Key;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Full-range log reads must not seq-scan or sort on PostgreSQL.
@@ -25,8 +26,11 @@ use PHPUnit\Framework\Attributes\Group;
  * fails here whatever the table size.
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class OrderedFullRangeReadPlanTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;

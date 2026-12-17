@@ -294,11 +294,10 @@ jobs:
           MIN_TESTS: '227'
         run: |
           set -euo pipefail
-          # Absolute -c path: AuditChainLoggerTest and RecoverySegmentsTest
-          # declare @runTestsInSeparateProcesses (they spawn append-worker.php
-          # or mutate the DB connection), and a child process does not inherit
-          # this working directory. PHPUnit 9.6 passes a relative path straight
-          # through, so every child dies on "Could not read phpunit.xml.dist".
+          # Absolute -c path: Drupal 12 throws unless every kernel test
+          # class declares #[RunTestsInSeparateProcesses], and PHPUnit 9.6
+          # passes a relative -c path straight through to the child. A
+          # relative path dies with "Could not read phpunit.xml.dist".
           config="${PWD}/web/core/phpunit.xml.dist"
           vendor/bin/phpunit -c "${config}" \
             --log-junit "${PWD}/junit-Kernel.xml" \

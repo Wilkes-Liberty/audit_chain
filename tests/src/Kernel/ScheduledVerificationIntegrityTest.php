@@ -15,6 +15,7 @@ use Drupal\audit_chain\ScheduledVerifier;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -23,9 +24,12 @@ use Symfony\Component\HttpFoundation\Request;
  * @coversDefaultClass \Drupal\audit_chain\ScheduledVerificationIntegrity
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[CoversClass(ScheduledVerificationIntegrity::class)]
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class ScheduledVerificationIntegrityTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;

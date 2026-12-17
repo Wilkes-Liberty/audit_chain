@@ -17,13 +17,17 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\key\Entity\Key;
 use Drupal\Tests\audit_chain\Unit\ScriptedWitnessTransport;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Exercises witness clients against offline protocol fixtures.
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class WitnessBackendsTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;

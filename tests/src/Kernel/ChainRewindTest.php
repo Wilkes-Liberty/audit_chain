@@ -14,6 +14,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\key\Entity\Key;
 use Drupal\Tests\audit_chain\Unit\ScriptedWitnessTransport;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -24,8 +25,11 @@ use Symfony\Component\HttpFoundation\Request;
  * rewound rows and leaves the ledger response in place.
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class ChainRewindTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;

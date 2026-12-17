@@ -10,6 +10,7 @@ use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for the chart renderer helper.
@@ -21,9 +22,12 @@ use PHPUnit\Framework\Attributes\Group;
  * @coversDefaultClass \Drupal\audit_chain\AuditChainChartRenderer
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[CoversClass(AuditChainChartRenderer::class)]
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class AuditChainChartRendererTest extends KernelTestBase {
 
   /**

@@ -9,13 +9,17 @@ use Drupal\audit_chain\LogRowScan;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\key\Entity\Key;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Id-range batches keep row order, gaps and limits stable on every driver.
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class LogRowScanTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;

@@ -10,6 +10,7 @@ use Drupal\audit_chain\ScheduledVerifier;
 use Drupal\audit_chain\WitnessDemo;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Kernel tests for uninstall clearing module-owned state.
@@ -19,8 +20,11 @@ use PHPUnit\Framework\Attributes\Group;
  * leftover demo digest can resolve against empty tables after reinstall.
  *
  * @group audit_chain
+ *
+ * @runTestsInSeparateProcesses
  */
 #[Group('audit_chain')]
+#[RunTestsInSeparateProcesses]
 final class AuditChainUninstallTest extends KernelTestBase {
 
   use AuditChainSchemaTrait;

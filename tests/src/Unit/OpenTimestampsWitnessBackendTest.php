@@ -219,7 +219,7 @@ final class OpenTimestampsWitnessBackendTest extends UnitTestCase {
         'min_depth' => 6,
       ] : NULL;
     });
-    $factory = $this->createStub(ConfigFactoryInterface::class);
+    $factory = $this->createMock(ConfigFactoryInterface::class);
     $factory->method('get')->with('audit_chain.settings')->willReturn($config);
     $dns = $this->createStub(WitnessDnsResolverInterface::class);
     $dns->method('resolve')->willReturn(['1.1.1.1']);

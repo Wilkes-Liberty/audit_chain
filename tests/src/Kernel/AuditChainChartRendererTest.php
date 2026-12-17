@@ -75,7 +75,7 @@ final class AuditChainChartRendererTest extends KernelTestBase {
    * @covers ::render
    */
   public function testSvgFallbackWhenChartsHasNoLibraryPlugin(): void {
-    $moduleHandler = $this->createStub(ModuleHandlerInterface::class);
+    $moduleHandler = $this->createMock(ModuleHandlerInterface::class);
     $moduleHandler->method('moduleExists')->with('charts')->willReturn(TRUE);
     $manager = $this->createStub(PluginManagerInterface::class);
     $manager->method('getDefinitions')->willReturn([]);
@@ -92,7 +92,7 @@ final class AuditChainChartRendererTest extends KernelTestBase {
    * @covers ::render
    */
   public function testChartsElementWhenLibraryPluginExists(): void {
-    $moduleHandler = $this->createStub(ModuleHandlerInterface::class);
+    $moduleHandler = $this->createMock(ModuleHandlerInterface::class);
     $moduleHandler->method('moduleExists')->with('charts')->willReturn(TRUE);
     $manager = $this->createStub(PluginManagerInterface::class);
     $manager->method('getDefinitions')->willReturn(['chartjs' => []]);

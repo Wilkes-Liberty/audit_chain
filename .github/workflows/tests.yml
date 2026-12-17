@@ -77,7 +77,9 @@ jobs:
             connection: 'sqlite://localhost/:memory:'
 
           # Drupal 12: PHP 8.5 and PHPUnit 12.5, which is what core-dev ^12
-          # installs. skip_mcp: audit_chain_mcp and MCP Sentinel do not
+          # installs. core_source: D12 release packages omit core/tests
+          # (bootstrap.php); install drupal/core from git so PHPUnit can
+          # boot. skip_mcp: audit_chain_mcp and MCP Sentinel do not
           # declare ^12. skip_cli: Drush 13 does not resolve against
           # Drupal 12's Symfony 8, and Drush 15 does not load module
           # commands, which recovery-cli.sh needs.
@@ -87,6 +89,7 @@ jobs:
             phpunit: '^12.5'
             database: sqlite
             connection: 'sqlite://localhost/:memory:'
+            core_source: '1'
             skip_mcp: '1'
             skip_cli: '1'
 
@@ -150,6 +153,7 @@ jobs:
       - name: Scaffold a Drupal site
         env:
           DRUPAL_CONSTRAINT: ${{ matrix.constraint }}
+          CORE_SOURCE: ${{ matrix.core_source }}
         run: |
           retry() {
             rc=0
@@ -174,6 +178,12 @@ jobs:
           composer config --no-plugins allow-plugins.drupal/core-composer-scaffold true
           composer config --no-plugins allow-plugins.drupal/core-project-message true
           composer config --no-plugins allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          # Drupal 12 tagged releases ship without core/tests. PHPUnit needs
+          # tests/bootstrap.php, so install drupal/core from source on that
+          # leg. Must be set before the first composer require.
+          if [ "${CORE_SOURCE}" = "1" ]; then
+            composer config preferred-install.drupal/core source
+          fi
           # Install the working copy, not a released package.
           composer config repositories.audit_chain path ../module
 

@@ -186,6 +186,13 @@ jobs:
           # -W on both: recommended-project ships a lock file, so each require
           # is a partial update and composer refuses to move the transitive
           # packages core-dev needs.
+          # 11.3.23 is the last 11.3 release. Security support for that minor
+          # ended 2026-12-11, and Composer 2.9+ refuses the pin during require
+          # even when COMPOSER_NO_AUDIT is set. Lift advisory blocking only
+          # for this declared floor. Supported minors keep the block.
+          if [ "${DRUPAL_CONSTRAINT}" = "~11.3.0" ]; then
+            composer config policy.advisories.block false
+          fi
           retry composer require -W --no-interaction --no-progress "drupal/audit_chain:*@dev"
           retry composer require -W --dev --no-interaction --no-progress \
             "drupal/core-dev:${DRUPAL_CONSTRAINT}" \
@@ -430,6 +437,11 @@ jobs:
             done
             return "$rc"
           }
+          # Same floor pin as the 11.3 matrix leg. See that step for why
+          # advisory blocking is off only here.
+          if [ "${DRUPAL_CONSTRAINT}" = "~11.3.0" ]; then
+            composer config policy.advisories.block false
+          fi
           retry composer require -W --no-interaction --no-progress "drupal/audit_chain:*@dev"
           retry composer require -W --dev --no-interaction --no-progress \
             "drupal/core-dev:${DRUPAL_CONSTRAINT}" \

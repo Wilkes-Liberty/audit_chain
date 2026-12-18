@@ -6,6 +6,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.13.7] - 2026-12-18
+
+### Changed
+- Drop the unused chart-type argument from the dashboard chart renderer.
+  Callers only ever passed donut; unknown types already collapsed to donut.
+
 ## [1.13.6] - 2026-12-17
 
 ### Changed

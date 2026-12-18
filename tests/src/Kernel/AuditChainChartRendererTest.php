@@ -47,7 +47,7 @@ final class AuditChainChartRendererTest extends KernelTestBase {
   public function testDonutFallbackReturnsInlineSvg(): void {
     /** @var \Drupal\audit_chain\AuditChainChartRenderer $r */
     $r = \Drupal::service('audit_chain.chart_renderer');
-    $build = $r->render('donut', ['personnel' => 8, 'mcp' => 2], ['title' => 'Split']);
+    $build = $r->render(['personnel' => 8, 'mcp' => 2], ['title' => 'Split']);
     $this->assertArrayNotHasKey('#type', $build);
     $rendered = (string) \Drupal::service('renderer')->renderRoot($build);
     $this->assertStringContainsString('<svg', $rendered);
@@ -62,7 +62,7 @@ final class AuditChainChartRendererTest extends KernelTestBase {
   public function testEmptySeriesRendersEmptyState(): void {
     /** @var \Drupal\audit_chain\AuditChainChartRenderer $r */
     $r = \Drupal::service('audit_chain.chart_renderer');
-    $build = $r->render('donut', [], ['title' => 'X']);
+    $build = $r->render([], ['title' => 'X']);
     $this->assertArrayNotHasKey('#type', $build);
     $rendered = (string) \Drupal::service('renderer')->renderRoot($build);
     $this->assertStringContainsString('No data', $rendered);
@@ -80,7 +80,7 @@ final class AuditChainChartRendererTest extends KernelTestBase {
     $manager = $this->createStub(PluginManagerInterface::class);
     $manager->method('getDefinitions')->willReturn([]);
     $renderer = new AuditChainChartRenderer($moduleHandler, $manager);
-    $build = $renderer->render('donut', ['Keyed' => 3, 'Unkeyed' => 5], ['title' => 'Keyed vs unkeyed']);
+    $build = $renderer->render(['Keyed' => 3, 'Unkeyed' => 5], ['title' => 'Keyed vs unkeyed']);
     $this->assertArrayNotHasKey('#type', $build);
     $this->assertStringContainsString('audit-chain-chart--donut', (string) $build['#prefix']);
     $this->assertArrayHasKey('svg', $build);
@@ -97,7 +97,7 @@ final class AuditChainChartRendererTest extends KernelTestBase {
     $manager = $this->createStub(PluginManagerInterface::class);
     $manager->method('getDefinitions')->willReturn(['chartjs' => []]);
     $renderer = new AuditChainChartRenderer($moduleHandler, $manager);
-    $build = $renderer->render('donut', ['Keyed' => 3], ['title' => 'Keyed vs unkeyed']);
+    $build = $renderer->render(['Keyed' => 3], ['title' => 'Keyed vs unkeyed']);
     $this->assertSame('chart', $build['#type']);
     $this->assertSame('pie', $build['#chart_type']);
     // Charts_chartjs adds its sizing wrapper only when #height or #width is
@@ -148,7 +148,7 @@ final class AuditChainChartRendererTest extends KernelTestBase {
     }
     /** @var \Drupal\audit_chain\AuditChainChartRenderer $r */
     $r = \Drupal::service('audit_chain.chart_renderer');
-    $build = $r->render('donut', ['Keyed' => 3], ['title' => 'Keyed vs unkeyed']);
+    $build = $r->render(['Keyed' => 3], ['title' => 'Keyed vs unkeyed']);
     $this->assertSame('chart', $build['#type'] ?? NULL);
   }
 

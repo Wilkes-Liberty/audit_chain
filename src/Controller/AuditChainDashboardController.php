@@ -164,8 +164,9 @@ final class AuditChainDashboardController extends ControllerBase {
       ]
       : [];
 
+    // The renderer always draws a donut; this is the keyed/unkeyed split.
     return [
-      $this->chartRenderer->render('donut', $keyedSeries, [
+      $this->chartRenderer->render($keyedSeries, [
         'title' => (string) $this->t('Keyed vs unkeyed'),
       ]),
     ];

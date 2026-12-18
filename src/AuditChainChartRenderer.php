@@ -18,11 +18,6 @@ final class AuditChainChartRenderer {
   use StringTranslationTrait;
 
   /**
-   * Supported chart types.
-   */
-  private const TYPES = ['donut'];
-
-  /**
    * SVG viewbox width used by the fallback charts.
    */
   private const SVG_WIDTH = 320;
@@ -55,11 +50,8 @@ final class AuditChainChartRenderer {
   ) {}
 
   /**
-   * Builds a render array for a metric series.
+   * Builds a render array for a metric series as a donut chart.
    *
-   * @param string $type
-   *   The chart type. Production renders donut only; unknown types fall back
-   *   to donut.
    * @param array<string, int|float> $series
    *   Ordered label => value pairs.
    * @param array{title?: string} $options
@@ -69,8 +61,7 @@ final class AuditChainChartRenderer {
    *   A render array: a charts element, an inline-SVG fallback, or an
    *   empty-state.
    */
-  public function render(string $type, array $series, array $options = []): array {
-    $type = in_array($type, self::TYPES, TRUE) ? $type : 'donut';
+  public function render(array $series, array $options = []): array {
     $title = (string) ($options['title'] ?? '');
 
     if ($series === []) {
@@ -79,7 +70,7 @@ final class AuditChainChartRenderer {
 
     return $this->chartsLibraryAvailable()
       ? $this->buildChartsElement($series, $title)
-      : $this->buildSvgFallback($type, $series, $title);
+      : $this->buildSvgFallback($series, $title);
   }
 
   /**
@@ -160,8 +151,6 @@ final class AuditChainChartRenderer {
   /**
    * Builds a self-contained inline-SVG fallback (no JavaScript).
    *
-   * @param string $type
-   *   The chart type.
    * @param array<string, int|float> $series
    *   Label => value pairs.
    * @param string $title
@@ -170,10 +159,12 @@ final class AuditChainChartRenderer {
    * @return array
    *   A render array containing the SVG markup.
    */
-  private function buildSvgFallback(string $type, array $series, string $title): array {
+  private function buildSvgFallback(array $series, string $title): array {
     $svg = $this->donutSvg($series);
+    // Always a donut: this helper never drew another chart type, so the CSS
+    // modifier is fixed rather than interpolated from a caller argument.
     return [
-      '#prefix' => '<div class="audit-chain-chart audit-chain-chart--' . $this->escape($type) . '">',
+      '#prefix' => '<div class="audit-chain-chart audit-chain-chart--donut">',
       '#suffix' => '</div>',
       'title' => $this->titleElement($title),
       'svg' => ['#markup' => $svg],

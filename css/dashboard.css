@@ -67,10 +67,6 @@
   border-top-color: var(--ac-color-warning);
 }
 
-.audit-chain-tile--crit {
-  border-top-color: var(--ac-color-danger);
-}
-
 .audit-chain-tile__label {
   display: block;
   letter-spacing: 0.03em;

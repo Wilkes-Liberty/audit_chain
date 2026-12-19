@@ -16,8 +16,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Kernel tests for the chart renderer helper.
  *
  * This class runs WITHOUT the contrib 'charts' module, so it exercises the
- * inline-SVG fallback and empty-state branches. The drupal/charts branch is
- * asserted in an optional, skip-guarded test when the module is installed.
+ * inline-SVG fallback and empty-state branches. The drupal/charts upgrade
+ * path is asserted with mocks in testChartsElementWhenLibraryPluginExists.
  *
  * @coversDefaultClass \Drupal\audit_chain\AuditChainChartRenderer
  *
@@ -111,8 +111,6 @@ final class AuditChainChartRendererTest extends KernelTestBase {
   /**
    * The dashboard stylesheet caps chart width and height.
    *
-   * The dashboard has one chart. A grid with auto-fit and a 1fr maximum
-   * stretches it across the row, and Chart.js then draws a square canvas.
    * Kernel tests do not run Chart.js, so the rules are asserted here.
    */
   public function testDashboardCssCapsChartSize(): void {
@@ -131,25 +129,6 @@ final class AuditChainChartRendererTest extends KernelTestBase {
     $svg = '/\.audit-chain-chart__svg \{[^}]*max-height:\s*' . $height . '/s';
     $this->assertMatchesRegularExpression($canvas, $css);
     $this->assertMatchesRegularExpression($svg, $css);
-  }
-
-  /**
-   * @covers ::render
-   */
-  public function testChartsElementWhenLibraryPresent(): void {
-    if (!\Drupal::moduleHandler()->moduleExists('charts')) {
-      $this->markTestSkipped('drupal/charts not installed.');
-    }
-    $definitions = \Drupal::hasService('plugin.manager.charts')
-      ? \Drupal::service('plugin.manager.charts')->getDefinitions()
-      : [];
-    if ($definitions === []) {
-      $this->markTestSkipped('Charts is installed without a library plugin.');
-    }
-    /** @var \Drupal\audit_chain\AuditChainChartRenderer $r */
-    $r = \Drupal::service('audit_chain.chart_renderer');
-    $build = $r->render(['Keyed' => 3], ['title' => 'Keyed vs unkeyed']);
-    $this->assertSame('chart', $build['#type'] ?? NULL);
   }
 
 }

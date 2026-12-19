@@ -161,8 +161,6 @@ final class AuditChainChartRenderer {
    */
   private function buildSvgFallback(array $series, string $title): array {
     $svg = $this->donutSvg($series);
-    // Always a donut: this helper never drew another chart type, so the CSS
-    // modifier is fixed rather than interpolated from a caller argument.
     return [
       '#prefix' => '<div class="audit-chain-chart audit-chain-chart--donut">',
       '#suffix' => '</div>',

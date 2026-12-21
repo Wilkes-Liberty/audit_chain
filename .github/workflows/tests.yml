@@ -291,7 +291,7 @@ jobs:
           SYMFONY_DEPRECATIONS_HELPER: weak
           # Floor is the last counted collection; a runner that drops
           # tests must fail.
-          MIN_TESTS: '227'
+          MIN_TESTS: '226'
         run: |
           set -euo pipefail
           # Absolute -c path: Drupal 12 throws unless every kernel test

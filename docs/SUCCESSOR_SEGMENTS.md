@@ -14,8 +14,9 @@ unchanged.
 
 The existing whole-history verifier remains authoritative for whole-history
 claims. A separate verifier reports successor health with an explicit
-historical exception. Existing evidence export remains blocked by a failed
-whole-history verdict until an explicit segment-aware export contract exists.
+historical exception. Ordinary whole-history NDJSON export stays blocked on a
+failed verdict or a recovery record. `drush audit-chain:recovery-export`
+exports the signed recovery record only, matching step 7 and EvidenceExporter.
 
 ## Storage and signing
 

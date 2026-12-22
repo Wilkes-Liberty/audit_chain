@@ -399,7 +399,7 @@ final class AuditChainStreamTest extends KernelTestBase {
   /**
    * Logger backends attached to the SIEM stream (LoggerChannel::$loggers).
    *
-   * LoggerChannel has no public getter in Drupal 10.6/11.3. The property is
+   * LoggerChannel has no public getter for its backends. The property is
    * the compiled result of AuditChainServiceProvider and is what we need
    * to prove dblog was excluded.
    *

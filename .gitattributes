@@ -1,0 +1,23 @@
+# Normalize line endings and improve diffs.
+* text=auto eol=lf
+*.php text diff=php
+*.module text diff=php
+*.install text diff=php
+*.inc text diff=php
+*.yml text
+*.md  text diff=markdown
+
+# Exclude development and CI files from the drupal.org release package and
+# Composer dist archives. "tests" marks every tests directory, including the
+# submodules'. "**/tests/**" marks the files inside them as well.
+tests               export-ignore
+**/tests/**         export-ignore
+/.gitattributes     export-ignore
+/.gitignore         export-ignore
+/.gitlab-ci.yml     export-ignore
+/.github            export-ignore
+/.cspell-project-words.txt export-ignore
+/phpcs.xml.dist     export-ignore
+/phpstan.neon       export-ignore
+/phpstan.neon.dist  export-ignore
+/CONTRIBUTING.md    export-ignore

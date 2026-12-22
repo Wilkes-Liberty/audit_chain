@@ -19,9 +19,7 @@ use Drupal\Core\StringTranslation\StringTranslationTrait;
  *
  * Findings live on hook_runtime_requirements(): Drupal 13 stops calling the
  * procedural hook_requirements(), and a signing-key or verification finding
- * must not be able to leave the status report without an error. Drupal 10.6
- * still invokes the legacy hook; that bridge calls runtime() and is marked
- * #[LegacyRequirementsHook] so 11.3+ does not run both.
+ * must not be able to leave the status report without an error.
  */
 final class AuditChainRequirements {
 
@@ -110,33 +108,20 @@ final class AuditChainRequirements {
   }
 
   /**
-   * Status-report severity that works on Drupal 10.6 and 11.2+/12.
-   *
-   * RequirementSeverity exists from 11.2 and is required on 12 (the
-   * REQUIREMENT_* integers are removed there). Drupal 10.6 still needs the
-   * ints. enum_exists() is the same guard file_gate uses so a D10.6 floor
-   * does not load a class that branch does not have.
+   * Maps a presentation level onto the status-report severity.
    *
    * @param string $level
    *   One of ok, crit, warn.
    *
-   * @return \Drupal\Core\Extension\Requirement\RequirementSeverity|int
-   *   The enum on 11.2+ / 12, or the matching integer on 10.6.
+   * @return \Drupal\Core\Extension\Requirement\RequirementSeverity
+   *   The matching severity; unknown levels map to a warning.
    */
-  public static function severity(string $level): mixed {
-    if (enum_exists(RequirementSeverity::class)) {
-      return match ($level) {
-        'ok' => RequirementSeverity::OK,
-        'crit' => RequirementSeverity::Error,
-        'warn' => RequirementSeverity::Warning,
-        default => RequirementSeverity::Warning,
-      };
-    }
+  public static function severity(string $level): RequirementSeverity {
     return match ($level) {
-      'ok' => 0,
-      'crit' => 2,
-      'warn' => 1,
-      default => 1,
+      'ok' => RequirementSeverity::OK,
+      'crit' => RequirementSeverity::Error,
+      'warn' => RequirementSeverity::Warning,
+      default => RequirementSeverity::Warning,
     };
   }
 

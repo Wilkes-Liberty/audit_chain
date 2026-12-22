@@ -10,6 +10,7 @@ use Drupal\audit_chain\Exception\AuditChainSigningUnavailableException;
 use Drupal\audit_chain\AuditChainLogger;
 use Drupal\audit_chain\Event\AuditChainVerificationFailedEvent;
 use Drupal\audit_chain\RecoverySegments;
+use Drupal\Core\Database\Database;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\key\Entity\Key;
@@ -205,6 +206,55 @@ final class RecoverySegmentsTest extends KernelTestBase {
     $this->assertNull($export['recovery_record']);
     $this->container->get('database')->delete('audit_chain_recovery')->execute();
     $this->assertFalse($this->recovery->verify(self::SEGMENT)['segment_ok']);
+  }
+
+  /**
+   * Recovery reads the log in closed id ranges, never as one result set.
+   *
+   * Failure mode: successor verification selected every row after the
+   * anchor in a single ORDER BY query. Scheduled verification runs it from
+   * cron, and on PostgreSQL the driver buffers the whole result in client
+   * memory outside PHP's memory_limit. Once the successor grew to millions
+   * of rows the cron process was killed by the out-of-memory killer, left
+   * the cron lock held and never completed. Snapshotting the whole log
+   * had the same shape. Every full-range read must have both bounds, so
+   * memory per query stays at one batch whatever the log size.
+   */
+  public function testRecoveryReadsAreClosedRanges(): void {
+    // Appends (activate's receipt, new work) stay outside the captured
+    // windows: their head-row lookup is bounded by MAX(id), not a range.
+    $snapshotKey = 'audit_chain_recovery_snapshot_' . $this->randomMachineName();
+    Database::startLog($snapshotKey);
+    $prepared = $this->recovery->prepare();
+    $logged = Database::getLog($snapshotKey);
+    $this->recovery->activate(self::SEGMENT, $prepared['snapshot_digest'], $this->context());
+    $this->chain->logKeyed('test', 'new_work');
+
+    $successorKey = 'audit_chain_recovery_successor_' . $this->randomMachineName();
+    Database::startLog($successorKey);
+    $result = $this->recovery->verify(self::SEGMENT);
+    $export = $this->recovery->export(self::SEGMENT);
+    $logged = array_merge($logged, Database::getLog($successorKey));
+
+    $this->assertTrue($result['segment_ok']);
+    $this->assertSame(2, $result['verified_rows']);
+    $this->assertTrue($export['verification']['segment_ok']);
+
+    $reads = 0;
+    foreach ($logged as $entry) {
+      $sql = (string) $entry['query'];
+      if (!preg_match('/^\s*SELECT\b/i', $sql) || !preg_match('/audit_chain_log\b/', $sql)) {
+        continue;
+      }
+      // Single-row lookups and aggregates are bounded by construction.
+      if (preg_match('/\b(?:MAX|MIN|COUNT)\s*\(/i', $sql) || preg_match('/\bLIMIT\b/i', $sql)) {
+        continue;
+      }
+      $reads++;
+      $this->assertMatchesRegularExpression('/\bid\b["`]?\s*>=?/i', $sql, "Full-range read has no lower id bound:\n$sql");
+      $this->assertMatchesRegularExpression('/\bid\b["`]?\s*<=?/i', $sql, "Full-range read has no upper id bound:\n$sql");
+    }
+    $this->assertGreaterThan(0, $reads, 'The exercised recovery path issued no full-range read.');
   }
 
   /**

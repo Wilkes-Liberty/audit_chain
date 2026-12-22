@@ -48,13 +48,13 @@ final class Drupal12CompatibilityTest extends KernelTestBase {
     $info = Yaml::decode((string) file_get_contents($root . '/audit_chain.info.yml'));
     $this->assertIsArray($info);
     $this->assertArrayHasKey('core_version_requirement', $info);
-    $this->assertSame('^10.6 || ^11.3 || ^12', $info['core_version_requirement']);
+    $this->assertSame('^11.4 || ^12', $info['core_version_requirement']);
 
     $path = $this->composerJsonPath($root);
     $this->assertSame([], $this->composerConstraintMisses($path), $path);
     $composer = json_decode((string) file_get_contents($path), TRUE);
     $this->assertIsArray($composer);
-    $this->assertSame('^10.6 || ^11.3 || ^12', $composer['require']['drupal/core']);
+    $this->assertSame('^11.4 || ^12', $composer['require']['drupal/core']);
   }
 
   /**
@@ -64,7 +64,7 @@ final class Drupal12CompatibilityTest extends KernelTestBase {
     $root = $this->checkoutRoot();
     $info = Yaml::decode((string) file_get_contents($root . '/modules/audit_chain_mcp/audit_chain_mcp.info.yml'));
     $this->assertIsArray($info);
-    $this->assertSame('^10.6 || ^11.3', $info['core_version_requirement']);
+    $this->assertSame('^11.4', $info['core_version_requirement']);
     $this->assertStringNotContainsString('^12', $info['core_version_requirement']);
   }
 
@@ -119,7 +119,7 @@ final class Drupal12CompatibilityTest extends KernelTestBase {
     mkdir($mount, 0777, TRUE);
     file_put_contents(
       $mount . '/audit_chain.info.yml',
-      "name: 'Audit Chain'\ncore_version_requirement: '^10.6 || ^11.3 || ^12'\n",
+      "name: 'Audit Chain'\ncore_version_requirement: '^11.4 || ^12'\n",
     );
     file_put_contents(
       $mount . '/composer.json',
@@ -127,7 +127,7 @@ final class Drupal12CompatibilityTest extends KernelTestBase {
         'name' => 'drupal/audit_chain',
         'type' => 'drupal-module',
         'require' => [
-          'drupal/core' => '^10.6 || ^11.3 || ^12',
+          'drupal/core' => '^11.4 || ^12',
         ],
       ], JSON_THROW_ON_ERROR),
     );
@@ -147,7 +147,7 @@ final class Drupal12CompatibilityTest extends KernelTestBase {
     $checkout = $this->scratchDir();
     file_put_contents(
       $checkout . '/audit_chain.info.yml',
-      "name: 'Audit Chain'\ncore_version_requirement: '^10.6 || ^11.3 || ^12'\n",
+      "name: 'Audit Chain'\ncore_version_requirement: '^11.4 || ^12'\n",
     );
 
     $core_info = $checkout . '/web/core/modules/system_stub';
@@ -172,7 +172,7 @@ final class Drupal12CompatibilityTest extends KernelTestBase {
     $dir = $this->scratchDir();
     file_put_contents(
       $dir . '/bad.info.yml',
-      "name: bad\ncore_version_requirement: '^11.3 || ^12'\n",
+      "name: bad\ncore_version_requirement: '^11.5 || ^12'\n",
     );
     file_put_contents(
       $dir . '/composer.json',
@@ -180,7 +180,7 @@ final class Drupal12CompatibilityTest extends KernelTestBase {
         'name' => 'drupal/audit_chain',
         'type' => 'drupal-module',
         'require' => [
-          'drupal/core' => '^11.3 || ^12',
+          'drupal/core' => '^11.5 || ^12',
         ],
       ], JSON_THROW_ON_ERROR),
     );
@@ -244,7 +244,7 @@ final class Drupal12CompatibilityTest extends KernelTestBase {
    */
   private function missingConstraintTokens(string $constraint): array {
     $missing = [];
-    foreach (['^10.6', '^11.3', '^12'] as $token) {
+    foreach (['^11.4', '^12'] as $token) {
       if (!str_contains($constraint, $token)) {
         $missing[] = $token;
       }

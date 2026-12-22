@@ -60,7 +60,7 @@ MCP Sentinel remains its first consumer.
 
 ## Requirements
 
-- Drupal 10.6, 11.3 or later, including Drupal 12
+- Drupal 11.4 or later, including Drupal 12
 - [Key](https://www.drupal.org/project/key) — holds the HMAC signing key outside
   exported configuration
 - [Encrypt](https://www.drupal.org/project/encrypt) — provides the Encryption
@@ -303,8 +303,8 @@ plugins so an operator or a governed agent can ask over MCP whether the chain is
 healthy. It depends on Tool API and
 [MCP Sentinel](https://www.drupal.org/project/mcp_sentinel). MCP Sentinel
 depends on Audit Chain, so the tools live in a submodule and the base module
-depends on neither. The submodule declares Drupal `^10.6 || ^11.3`, the range
-MCP Sentinel declares.
+depends on neither. The submodule declares Drupal `^11.4`. It stays off Drupal
+12 because Tool API does not declare it.
 
 | Tool | Operation | OAuth scope | Returns |
 | --- | --- | --- | --- |

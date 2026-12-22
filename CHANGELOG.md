@@ -6,16 +6,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Removed
-- The procedural `hook_requirements()` bridge for Drupal 10.6. Drupal 11.4
-  calls `hook_runtime_requirements()` only, so the bridge never ran.
-- The integer fallback in status-report severities. They are always
-  `RequirementSeverity` values now.
-
-### Changed
-- Release packages no longer include tests, CI configuration, or coding
-  standards and static analysis configuration.
-
 ## [1.14.1] - 2026-12-22
 
 ### Changed

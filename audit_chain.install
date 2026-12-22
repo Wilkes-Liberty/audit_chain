@@ -11,26 +11,8 @@ declare(strict_types=1);
 
 use Drupal\audit_chain\AuditChainLogger;
 use Drupal\audit_chain\EvidenceExporter;
-use Drupal\audit_chain\Hook\AuditChainRequirements;
 use Drupal\audit_chain\ScheduledVerifier;
 use Drupal\audit_chain\WitnessDemo;
-use Drupal\Core\Hook\Attribute\LegacyRequirementsHook;
-
-/**
- * Implements hook_requirements() for Drupal 10.
- *
- * Drupal 10.6 has no hook_runtime_requirements(). On 11.2+ the OOP hook
- * runs; this bridge is skipped there so the same findings are not merged
- * twice. REQUIREMENT_* integers are gone in Drupal 12 — severity lives
- * on AuditChainRequirements::severity().
- */
-#[LegacyRequirementsHook]
-function audit_chain_requirements(string $phase): array {
-  if ($phase !== 'runtime' || version_compare(\Drupal::VERSION, '11.2', '>=')) {
-    return [];
-  }
-  return \Drupal::service(AuditChainRequirements::class)->runtime();
-}
 
 /**
  * Record which signing key hashed each row.

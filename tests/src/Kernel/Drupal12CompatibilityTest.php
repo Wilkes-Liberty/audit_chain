@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\audit_chain\Kernel;
 
 use Drupal\Component\Serialization\Yaml;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -77,17 +78,10 @@ final class Drupal12CompatibilityTest extends KernelTestBase {
   }
 
   /**
-   * Severity uses the enum on 11.2+ and the matching integer on 10.6.
+   * Critical findings use the error severity.
    */
   public function testSeverityMatchesThisCore(): void {
-    $actual = $this->requirementSeverity('crit');
-    // 11.2+ / 12 return the backed enum; 10.6 still uses the integer 2.
-    if (is_object($actual)) {
-      $this->assertTrue(property_exists($actual, 'value'));
-      $this->assertSame(2, $actual->value);
-      return;
-    }
-    $this->assertSame(2, $actual);
+    $this->assertSame(RequirementSeverity::Error, $this->requirementSeverity('crit'));
   }
 
   /**

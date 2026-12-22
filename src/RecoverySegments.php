@@ -186,12 +186,7 @@ final class RecoverySegments {
         throw new \RuntimeException('The recovery segment does not verify.');
       }
       $byHash = [];
-      $historical = $this->database->select('audit_chain_log', 'l')
-        ->fields('l', ['id', 'prev_hash', 'row_hash'])
-        ->condition('id', $through, '<=')
-        ->orderBy('id')
-        ->forUpdate()
-        ->execute();
+      $historical = LogRowScan::inIdOrder($this->database, ['id', 'prev_hash', 'row_hash'], 0, $through, forUpdate: TRUE);
       foreach ($historical as $row) {
         $hash = (string) ($row->row_hash ?? '');
         if ($hash === '' || isset($byHash[$hash])) {
@@ -215,12 +210,7 @@ final class RecoverySegments {
         $cursor = $byHash[$cursor]['prev_hash'];
       }
       $path = array_reverse($path);
-      $successors = $this->database->select('audit_chain_log', 'l')
-        ->fields('l', ['id', 'prev_hash', 'row_hash'])
-        ->condition('id', $through, '>')
-        ->orderBy('id')
-        ->forUpdate()
-        ->execute();
+      $successors = LogRowScan::inIdOrder($this->database, ['id', 'prev_hash', 'row_hash'], $through, forUpdate: TRUE);
       foreach ($successors as $row) {
         $path[] = [
           'id' => (int) $row->id,
@@ -315,12 +305,9 @@ final class RecoverySegments {
     $inspect = $this->recoverySupport->recoveryRowInspector();
     $previous = $snapshot['head_hash'];
     $count = 0;
-    $rows = $this->database->select('audit_chain_log', 'l')
-      ->fields('l')
-      ->condition('id', $snapshot['through_id'], '>')
-      ->orderBy('id')
-      ->forUpdate()
-      ->execute();
+    // Closed id ranges, not one result set: the successor grows without
+    // bound and scheduled verification runs this from cron.
+    $rows = LogRowScan::inIdOrder($this->database, NULL, (int) $snapshot['through_id'], forUpdate: TRUE);
     foreach ($rows as $row) {
       $row = (array) $row;
       if ($count === 0) {
@@ -359,16 +346,13 @@ final class RecoverySegments {
    */
   private function snapshot(?int $through = NULL): array {
     $inspect = $this->recoverySupport->recoveryRowInspector();
-    $query = $this->database->select('audit_chain_log', 'l')->fields('l')->orderBy('id')->forUpdate();
-    if ($through !== NULL) {
-      $query->condition('id', $through, '<=');
-    }
+    $rows = LogRowScan::inIdOrder($this->database, NULL, 0, $through, forUpdate: TRUE);
     $digest = hash_init('sha256');
     $tips = [];
     $parents = [];
     $count = $highWater = 0;
     $head = '';
-    foreach ($query->execute() as $row) {
+    foreach ($rows as $row) {
       $row = (array) $row;
       $id = (int) $row['id'];
       $head = (string) ($row['row_hash'] ?? '');

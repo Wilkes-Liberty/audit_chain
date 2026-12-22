@@ -49,6 +49,11 @@ final class LogRowScan {
    * @param int $batchSize
    *   Closed-range width; tests pass a small value so a handful of rows
    *   still crosses a batch boundary.
+   * @param bool $forUpdate
+   *   Lock each batch's rows (SELECT ... FOR UPDATE). The locks last until
+   *   the caller's transaction ends, so a caller holding the append mutex
+   *   keeps every row it read locked, as one unbounded FOR UPDATE did, but
+   *   only one batch is ever buffered in memory.
    *
    * @return \Generator<int, object>
    *   Row objects in id order.
@@ -61,6 +66,7 @@ final class LogRowScan {
     ?int $limit = NULL,
     ?callable $alter = NULL,
     int $batchSize = self::BATCH,
+    bool $forUpdate = FALSE,
   ): \Generator {
     if ($batchSize < 1) {
       throw new \InvalidArgumentException('Batch size must be a positive row count.');
@@ -93,6 +99,9 @@ final class LogRowScan {
       $query->condition('l.id', $toId, '<=');
       if ($alter !== NULL) {
         $alter($query);
+      }
+      if ($forUpdate) {
+        $query->forUpdate();
       }
       // No orderBy(): the pgsql driver would add NULLS FIRST and force a
       // sort. The range is served by the primary key; PHP restores id

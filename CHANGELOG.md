@@ -6,6 +6,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-21
+
+### Changed
+- The dashboard stylesheet drops the unused `.audit-chain-tile--crit` rule;
+  status tiles only render `ok` and `warn`. The skip-guarded Charts kernel test
+  that CI never ran is removed. The successor-segments design note now describes
+  the shipped `drush audit-chain:recovery-export` contract.
+- Requires Drupal 11.4 or later. Drupal 10.6 and 11.3 reached end of life upstream on 2026-12-11; earlier releases of this module remain available for sites still on them.
+
 ## [1.13.7] - 2026-12-18
 
 ### Changed

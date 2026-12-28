@@ -71,7 +71,7 @@
               '@fork': gap.fork_id,
               '@from': gap.lost_from_id,
               '@through': gap.lost_through_id,
-              '@count': gap.lost_count
+              '@count': gap.lost_count,
             }) }}
           {% else %}
             {{ 'A recorded gap at row @row could not be read.'|t({'@row': gap.row_id}) }}

@@ -84,7 +84,7 @@ final class AuditChainRecoverySupport {
       $transaction->rollBack();
       throw $exception;
     }
-    unset($transaction);
+    $transaction->commitOrRelease();
     return $result;
   }
 

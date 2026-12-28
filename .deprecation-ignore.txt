@@ -1,0 +1,5 @@
+# Encrypt and Key still use annotations and pre-Drupal 12 signatures.
+%^Using @EncryptionMethod annotation for plugin with ID test_encryption_method is deprecated %
+%^Using @EntityType annotation for plugin with ID encryption_profile is deprecated %
+%^Code in key\.module is deprecated in drupal:11\.5\.0 %
+%^Method "Drupal\\(?:Component|Core)\\[^"]+" might add "[^"]+" as a native return type declaration in the future\. Do the same in (?:implementation|child class) "Drupal\\(?:key|encrypt)\\%

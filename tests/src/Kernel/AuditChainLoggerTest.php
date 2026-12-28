@@ -174,7 +174,7 @@ final class AuditChainLoggerTest extends KernelTestBase {
       ->fetchField();
     $this->assertSame(1, $otherCount, 'Competitor must not insert a fork.');
 
-    unset($transaction);
+    $transaction->commitOrRelease();
 
     $otherLogger->log('test', 'competitor');
     $this->assertTrue($this->chain->verify()['ok']);

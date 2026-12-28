@@ -29,6 +29,9 @@
     "drupal/encrypt": "^3.2",
     "phpseclib/phpseclib": "^3.0"
   },
+  "require-dev": {
+    "drush/drush": "^13 || ^14"
+  },
   "suggest": {
     "drupal/mcp_sentinel": "Required only by the Audit Chain MCP submodule (audit_chain_mcp): ^2.22. Not a dev requirement: MCP Sentinel requires this module, and a pipeline that installed it would fetch a second copy.",
     "drupal/tool": "Required only by the Audit Chain MCP submodule (audit_chain_mcp): ^1.0.0-beta8.",

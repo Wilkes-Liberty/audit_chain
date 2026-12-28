@@ -356,11 +356,8 @@ final class AuditChainLogger implements AuditChainLoggerInterface {
       $transaction->rollBack();
       throw $exception;
     }
-    finally {
-      // Nested: releases the savepoint only. The mutex stays held until
-      // the caller's root transaction ends.
-      unset($transaction);
-    }
+    // A nested release keeps the mutex until the root transaction ends.
+    $transaction->commitOrRelease();
   }
 
   /**

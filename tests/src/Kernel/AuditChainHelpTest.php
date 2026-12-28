@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\audit_chain\Kernel;
 
+use Drupal\audit_chain\Hook\AuditChainHooks;
 use Drupal\Core\Routing\NullRouteMatch;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Url;
@@ -46,7 +47,7 @@ final class AuditChainHelpTest extends KernelTestBase {
    * Invokes hook_help() with two arguments and asserts routed hrefs.
    */
   public function testHelpAcceptsTwoArgInvokeAndUsesRoutedHrefs(): void {
-    $parameters = (new \ReflectionFunction('audit_chain_help'))->getParameters();
+    $parameters = (new \ReflectionMethod(AuditChainHooks::class, 'help'))->getParameters();
     $this->assertCount(2, $parameters);
     $this->assertSame('route_match', $parameters[1]->getName());
     $this->assertInstanceOf(\ReflectionNamedType::class, $parameters[1]->getType());

@@ -158,5 +158,7 @@ if (isset($input['ready'])) {
 if ($input['rollback'] ?? FALSE) {
   $transaction->rollBack();
 }
-unset($transaction);
+else {
+  $transaction->commitOrRelease();
+}
 print "committed-or-rolled-back\n";

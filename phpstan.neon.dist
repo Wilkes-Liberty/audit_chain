@@ -23,11 +23,6 @@ parameters:
     - "#^Unsafe usage of new static#"
     - identifier: missingType.iterableValue
     - identifier: missingType.generics
-    # Drupal calls hook implementations with a fixed argument list. PHP 8
-    # rejects extra arguments, so an unused hook parameter stays.
-    -
-      identifier: function.unusedParameter
-      path: audit_chain.module
     # phpstan-drupal types select() as ConditionInterface, which has no
     # execute(). The runtime object is SelectInterface. Do not rewrite the
     # query builders to satisfy the stub.

@@ -14,6 +14,8 @@ include:
       - '/includes/include.drupalci.workflows.yml'
 
 variables:
+  # Keep project deprecations fatal while dependencies migrate their APIs.
+  DRUPAL_DEPRECATION_FILTER_CONFIG: '{"projectIgnoreFile":"$CI_PROJECT_DIR/.deprecation-ignore.txt"}'
   # Templates follow the Drupal Association default-ref. Do not set
   # _GITLAB_TEMPLATES_REF (or the redundant _GITLAB_TEMPLATES_REPO default)
   # here: a non-default pin also needs _CURL_TEMPLATES_REF set to the same
@@ -41,3 +43,10 @@ variables:
   _AUTORUN_NEXT_MAJOR: 'all'
   # Forward-compat signal on the upcoming minor, available on demand.
   OPT_IN_TEST_NEXT_MINOR: '1'
+
+# Keep the package metadata intact. Only the main module supports Drupal 12.
+phpunit (next major):
+  script:
+    - !reference [.check-composer-end-code]
+    - !reference [.amend-dependents-core-compatibility-next-major]
+    - !reference [phpunit, script]

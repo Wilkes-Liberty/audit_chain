@@ -410,7 +410,6 @@ final class AuditChainStreamTest extends KernelTestBase {
     $stream = $this->container->get('audit_chain.stream');
     $this->assertInstanceOf(LoggerChannel::class, $stream);
     $property = new \ReflectionProperty(LoggerChannel::class, 'loggers');
-    $property->setAccessible(TRUE);
     $grouped = $property->getValue($stream);
     $this->assertIsArray($grouped);
     $flat = [];

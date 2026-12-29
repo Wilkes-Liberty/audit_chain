@@ -1,4 +1,4 @@
 ---
 section: Changed
 ---
-Cap the optional MCP submodule to MCP Sentinel 2.x (`>=2.22.0, <3.0.0`) so the Drupal dependency matches Composer suggest and GitHub CI. Require Sentinel's exfiltration-guard service instead of treating it as optional. Comments now name the published Tool API release (`^10.5 || ^11`) as the Drupal 12 blocker.
+The optional MCP submodule supports MCP Sentinel 2.22 or later and 3.x (`>=2.22.0, <4.0.0`), and CI tests both. It now requires Sentinel's exfiltration-guard service, so a missing guard stops the tool instead of skipping the profile's response-size cap. Comments name the published Tool API release (`^10.5 || ^11`) as the Drupal 12 blocker. CI installs `drupal/core` in place of `drupal/core-recommended`, which pins a `masterminds/html5` version that Composer blocks over security advisories.

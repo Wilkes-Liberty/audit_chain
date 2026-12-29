@@ -68,7 +68,7 @@ final class Drupal12CompatibilityTest extends KernelTestBase {
     $this->assertSame('^11.4', $info['core_version_requirement']);
     $this->assertStringNotContainsString('^12', $info['core_version_requirement']);
     $this->assertContains(
-      'mcp_sentinel:mcp_sentinel (>=2.22.0, <3.0.0)',
+      'mcp_sentinel:mcp_sentinel (>=2.22.0, <4.0.0)',
       $info['dependencies'],
     );
   }

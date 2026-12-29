@@ -303,8 +303,8 @@ plugins so an operator or a governed agent can ask over MCP whether the chain is
 healthy. It depends on Tool API and
 [MCP Sentinel](https://www.drupal.org/project/mcp_sentinel). MCP Sentinel
 depends on Audit Chain, so the tools live in a submodule and the base module
-depends on neither. The submodule requires MCP Sentinel `>=2.22.0, <3.0.0` and
-declares Drupal `^11.4`. It stays off Drupal 12 because the published Tool API
+depends on neither. The submodule supports MCP Sentinel 2.22 or later, including 3.x,
+and declares Drupal `^11.4`. It stays off Drupal 12 because the published Tool API
 release still declares `^10.5 || ^11`.
 
 | Tool | Operation | OAuth scope | Returns |
@@ -323,6 +323,8 @@ though verification never changes the chain.
   Both are restricted permissions.
 - MCP Sentinel's gates apply first: permission, source readiness, scope, IP
   policy and rate limit. A tool is listed only for an account that can run it.
+- MCP Sentinel 3 also refuses a call without a verified caller. The access token
+  must name an issuer, subject, client and tenant.
 - No tool returns a row, metadata, an IP address, a user agent, an entity
   label, a row hash, the seal MAC, the prefix digest, a key identifier, the
   seal's reason or a recovery incident reference. Verdict and successor reasons

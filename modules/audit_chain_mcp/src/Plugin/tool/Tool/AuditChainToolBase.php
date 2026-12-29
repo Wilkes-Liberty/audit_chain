@@ -77,13 +77,7 @@ abstract class AuditChainToolBase extends McpGovernedToolBase {
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
-    $guard = $container->get('mcp_sentinel.exfiltration_guard');
-    if (!$guard instanceof McpExfiltrationGuard) {
-      throw new \LogicException(
-        'Required service mcp_sentinel.exfiltration_guard is missing.',
-      );
-    }
-    $instance->exfiltrationGuard = $guard;
+    $instance->exfiltrationGuard = $container->get('mcp_sentinel.exfiltration_guard');
     return $instance;
   }
 

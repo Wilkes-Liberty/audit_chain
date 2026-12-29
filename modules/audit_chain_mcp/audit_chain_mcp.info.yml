@@ -7,5 +7,5 @@ package: 'Security'
 core_version_requirement: ^11.4
 dependencies:
   - audit_chain:audit_chain
-  - mcp_sentinel:mcp_sentinel (>=2.22.0, <3.0.0)
+  - mcp_sentinel:mcp_sentinel (>=2.22.0, <4.0.0)
   - tool:tool (>=1.0.0-beta8)

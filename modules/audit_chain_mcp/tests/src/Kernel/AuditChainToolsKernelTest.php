@@ -11,6 +11,7 @@ use Drupal\audit_chain\ScheduledVerifier;
 use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\key\Entity\Key;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\Tests\audit_chain_mcp\Traits\McpPrincipalTestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\user\Entity\Role;
 use PHPUnit\Framework\Attributes\Group;
@@ -28,6 +29,7 @@ use Symfony\Component\HttpFoundation\Request;
 #[RunTestsInSeparateProcesses]
 final class AuditChainToolsKernelTest extends KernelTestBase {
 
+  use McpPrincipalTestTrait;
   use UserCreationTrait;
 
   private const KEY_ID = 'chain_key_7q';
@@ -100,6 +102,7 @@ final class AuditChainToolsKernelTest extends KernelTestBase {
       ->save();
     $this->config('mcp_sentinel.settings')->set('governed_role_fallback', TRUE)->save();
     $this->setUpCurrentUser(['roles' => ['mcp_api']]);
+    $this->setUpMcpPrincipal();
   }
 
   /**
@@ -124,6 +127,28 @@ final class AuditChainToolsKernelTest extends KernelTestBase {
       self::assertFalse($denied->getResultStatus(), $id);
       self::assertEmpty($denied->getResult()->getContextValues(), $id);
     }
+  }
+
+  /**
+   * MCP Sentinel 3 refuses every tool when the caller is not verified.
+   *
+   * The account, role and permissions are the ones the other tests succeed
+   * with. Only the principal is missing.
+   */
+  public function testUnverifiedPrincipalIsRefused(): void {
+    if (!$this->sentinelRequiresPrincipal()) {
+      $this->markTestSkipped('MCP Sentinel 2 does not require a principal.');
+    }
+    Role::load('mcp_api')->grantPermission('run audit chain verification via mcp')->save();
+    $this->dropMcpPrincipal();
+    foreach ([...self::READ_TOOLS, self::VERIFY] as $id) {
+      $tool = $this->tool($id);
+      self::assertTrue($tool->access(), $id);
+      $tool->execute();
+      self::assertFalse($tool->getResultStatus(), $id);
+      self::assertEmpty($tool->getResult()->getContextValues(), $id);
+    }
+    self::assertNull($this->container->get('state')->get(ScheduledVerifier::STATE_KEY));
   }
 
   /**

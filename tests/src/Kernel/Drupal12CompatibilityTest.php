@@ -59,7 +59,7 @@ final class Drupal12CompatibilityTest extends KernelTestBase {
   }
 
   /**
-   * The MCP submodule stays inside MCP Sentinel's declared range.
+   * The MCP submodule stays off Drupal 12 until a Tool API release declares it.
    */
   public function testMcpSubmoduleDoesNotClaimDrupal12(): void {
     $root = $this->checkoutRoot();
@@ -67,6 +67,10 @@ final class Drupal12CompatibilityTest extends KernelTestBase {
     $this->assertIsArray($info);
     $this->assertSame('^11.4', $info['core_version_requirement']);
     $this->assertStringNotContainsString('^12', $info['core_version_requirement']);
+    $this->assertContains(
+      'mcp_sentinel:mcp_sentinel (>=2.22.0, <4.0.0)',
+      $info['dependencies'],
+    );
   }
 
   /**

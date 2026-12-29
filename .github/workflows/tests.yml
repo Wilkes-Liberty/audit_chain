@@ -10,7 +10,8 @@ name: Tests
 # on 2026-12-11, so composer claims ^11.4 || ^12 and the D11 floor leg pins
 # ~11.4.0. The D11 ceiling floats (^11 resolves to 11.5). Drupal 12 is a
 # separate base-module leg. Key 8.x-1.x and Encrypt 8.x-3.x declare ^12;
-# audit_chain_mcp stays off that leg because MCP Sentinel does not.
+# audit_chain_mcp stays off that leg because the published Tool API release
+# still declares ^10.5 || ^11.
 #
 # `constraint` is spelled out per leg rather than derived from `drupal`: ^11.4
 # means ">=11.4 <12" and resolves to 11.5, so a leg built that way silently
@@ -72,10 +73,11 @@ jobs:
           # Drupal 12: PHP 8.5 and PHPUnit 12.5, which is what core-dev ^12
           # installs. core_source: D12 release packages omit core/tests
           # (bootstrap.php); install drupal/core from git so PHPUnit can
-          # boot. skip_mcp: audit_chain_mcp and MCP Sentinel do not
-          # declare ^12. skip_cli: Drush 13 does not resolve against
-          # Drupal 12's Symfony 8, and Drush 15 does not load module
-          # commands, which recovery-cli.sh needs.
+          # boot. skip_mcp: the published Tool API release still declares
+          # ^10.5 || ^11, so audit_chain_mcp stays off Drupal 12.
+          # skip_cli: Drush 13 does not resolve against Drupal 12's Symfony 8,
+          # and Drush 15 does not load module commands, which recovery-cli.sh
+          # needs.
           - drupal: '12'
             constraint: '^12'
             php: '8.5'
@@ -167,6 +169,11 @@ jobs:
           }
           retry scaffold
           cd drupal
+          # drupal/core-recommended pins masterminds/html5 to 2.12, which Composer
+          # blocks over security advisories. drupal/core accepts the fixed
+          # releases. Restore core-recommended once it does too.
+          composer remove --no-update --no-interaction drupal/core-recommended
+          composer require --no-update --no-interaction "drupal/core:${DRUPAL_CONSTRAINT}"
           composer config --no-plugins allow-plugins.composer/installers true
           composer config --no-plugins allow-plugins.drupal/core-composer-scaffold true
           composer config --no-plugins allow-plugins.drupal/core-project-message true
@@ -310,7 +317,7 @@ jobs:
       # Sentinel. They are installed only now, after the base suite and the CLI
       # lifecycle have run against a fixture that holds the base module alone,
       # so the base module is still proven to need neither. Drupal 12 is
-      # skipped: audit_chain_mcp and MCP Sentinel do not declare ^12.
+      # skipped: the published Tool API release still declares ^10.5 || ^11.
       - name: Install Tool API and MCP Sentinel
         if: ${{ matrix.skip_mcp != '1' }}
         working-directory: drupal
@@ -378,6 +385,62 @@ jobs:
             exit 1
           fi
 
+      # MCP Sentinel 3 refuses a governed call without a verified principal, so
+      # a pass on 2.x says nothing about it. One more test runs here than on
+      # 2.x: the refusal without a principal.
+      - name: PHPUnit — audit_chain_mcp Kernel on MCP Sentinel 3 (blocking)
+        if: ${{ matrix.skip_mcp != '1' }}
+        working-directory: drupal
+        env:
+          MIN_MCP_TESTS: '14'
+          SIMPLETEST_DB: ${{ matrix.connection }}
+          BROWSERTEST_OUTPUT_DIRECTORY: /tmp
+          SYMFONY_DEPRECATIONS_HELPER: weak
+        run: |
+          set -euo pipefail
+          retry() {
+            rc=0
+            for n in 1 2 3; do
+              "$@" && return 0
+              rc=$?
+              if [ "$n" -lt 3 ]; then
+                echo "::warning::attempt $n of 3 failed (exit $rc): $* - retrying"
+                sleep "$((15 * n))"
+              fi
+            done
+            return "$rc"
+          }
+          retry composer require -W --no-interaction --no-progress \
+            'drupal/audit_chain:1.x-dev' \
+            'drupal/mcp_sentinel:^3.0'
+          test -L web/modules/contrib/audit_chain \
+            || { echo "::error::audit_chain is no longer symlinked to the working copy"; exit 1; }
+          version="$(composer show --no-ansi --format=json drupal/mcp_sentinel | php -r 'echo json_decode(stream_get_contents(STDIN), TRUE)["versions"][0];')"
+          echo "MCP Sentinel: ${version}"
+          case "${version}" in
+            3.*) ;;
+            *) echo "::error::Expected MCP Sentinel 3, resolved ${version}."; exit 1 ;;
+          esac
+          vendor/bin/phpunit -c "${PWD}/web/core/phpunit.xml.dist" \
+            --log-junit "${PWD}/junit-sentinel3.xml" \
+            "${PWD}/web/modules/contrib/audit_chain/modules/audit_chain_mcp/tests/src/Kernel"
+
+          ran="$(php -r '
+            $xml = simplexml_load_file($argv[1]);
+            $ran = 0;
+            foreach ($xml->xpath("//testcase") as $case) {
+              if (!isset($case->skipped)) {
+                $ran++;
+              }
+            }
+            echo $ran;
+          ' junit-sentinel3.xml)"
+          echo "Ran ${ran} audit_chain_mcp tests on MCP Sentinel 3 (floor ${MIN_MCP_TESTS})."
+          if [ "${ran}" -lt "${MIN_MCP_TESTS}" ]; then
+            echo "::error::Only ${ran} audit_chain_mcp tests ran on MCP Sentinel 3, below the floor of ${MIN_MCP_TESTS}."
+            exit 1
+          fi
+
   # DEV-1010: prove RFC 3161 and the witness suite against PHP openssl
   # backed by the OpenSSL 3 FIPS provider. continue-on-error is
   # intentionally absent. SQLite is enough: these tests do not need a
@@ -431,6 +494,11 @@ jobs:
           }
           retry scaffold
           cd drupal
+          # drupal/core-recommended pins masterminds/html5 to 2.12, which Composer
+          # blocks over security advisories. drupal/core accepts the fixed
+          # releases. Restore core-recommended once it does too.
+          composer remove --no-update --no-interaction drupal/core-recommended
+          composer require --no-update --no-interaction "drupal/core:${DRUPAL_CONSTRAINT}"
           composer config --no-plugins allow-plugins.composer/installers true
           composer config --no-plugins allow-plugins.drupal/core-composer-scaffold true
           composer config --no-plugins allow-plugins.drupal/core-project-message true
@@ -556,6 +624,11 @@ jobs:
           }
           retry scaffold
           cd drupal
+          # drupal/core-recommended pins masterminds/html5 to 2.12, which Composer
+          # blocks over security advisories. drupal/core accepts the fixed
+          # releases. Restore core-recommended once it does too.
+          composer remove --no-update --no-interaction drupal/core-recommended
+          composer require --no-update --no-interaction "drupal/core:^11"
           composer config minimum-stability dev
           composer config prefer-stable true
           composer config --no-plugins allow-plugins.composer/installers true
@@ -597,7 +670,7 @@ jobs:
             "mglaman/phpstan-drupal:^2" \
             "phpstan/phpstan-deprecation-rules:^2" \
             "drush/drush:^13" \
-            "drupal/mcp_sentinel:^2.22" \
+            "drupal/mcp_sentinel:^3.0" \
             "drupal/tool:^1.0.0-beta8"
 
       - name: Confirm the working copy is what is under test

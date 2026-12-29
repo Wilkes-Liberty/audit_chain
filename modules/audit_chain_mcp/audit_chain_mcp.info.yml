@@ -2,10 +2,10 @@ name: 'Audit Chain MCP'
 type: module
 description: 'Optional Tool API plugins for chain status, window counts, export status and verify now, governed by MCP Sentinel.'
 package: 'Security'
-# Audit Chain declares ^11.4 || ^12. Tool API declares ^10.5 || ^11,
-# so this submodule stays off Drupal 12.
+# Audit Chain declares ^11.4 || ^12. The published Tool API release still
+# declares ^10.5 || ^11, so this submodule stays off Drupal 12.
 core_version_requirement: ^11.4
 dependencies:
   - audit_chain:audit_chain
-  - mcp_sentinel:mcp_sentinel (>=2.22.0)
+  - mcp_sentinel:mcp_sentinel (>=2.22.0, <3.0.0)
   - tool:tool (>=1.0.0-beta8)

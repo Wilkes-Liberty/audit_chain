@@ -13,6 +13,7 @@ use Drupal\Core\Session\AccountInterface;
 use Drupal\mcp_sentinel\McpPolicyProfileInterface;
 use Drupal\mcp_sentinel\Plugin\tool\Tool\McpEntityToolTrait;
 use Drupal\mcp_sentinel\Plugin\tool\Tool\McpGovernedToolBase;
+use Drupal\mcp_sentinel\Service\McpExfiltrationGuard;
 use Drupal\tool\ExecutableResult;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -64,20 +65,25 @@ abstract class AuditChainToolBase extends McpGovernedToolBase {
   ];
 
   /**
-   * MCP Sentinel's exfiltration guard, when the installed version has one.
+   * MCP Sentinel's exfiltration guard.
    *
-   * @var \Drupal\mcp_sentinel\Service\McpExfiltrationGuard|null
+   * Required: mcp_sentinel 2.22.0 already registers
+   * mcp_sentinel.exfiltration_guard, and this submodule requires that floor.
    */
-  protected $exfiltrationGuard = NULL;
+  protected McpExfiltrationGuard $exfiltrationGuard;
 
   /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
-    $instance->exfiltrationGuard = $container->has('mcp_sentinel.exfiltration_guard')
-      ? $container->get('mcp_sentinel.exfiltration_guard')
-      : NULL;
+    $guard = $container->get('mcp_sentinel.exfiltration_guard');
+    if (!$guard instanceof McpExfiltrationGuard) {
+      throw new \LogicException(
+        'Required service mcp_sentinel.exfiltration_guard is missing.',
+      );
+    }
+    $instance->exfiltrationGuard = $guard;
     return $instance;
   }
 
@@ -160,9 +166,7 @@ abstract class AuditChainToolBase extends McpGovernedToolBase {
    * The smaller of this module's ceiling and the profile's response-size cap.
    */
   protected function resultLimit(McpPolicyProfileInterface $profile): int {
-    $cap = $this->exfiltrationGuard !== NULL
-      ? (int) $this->exfiltrationGuard->effectiveResponseSizeCap($profile)
-      : 0;
+    $cap = (int) $this->exfiltrationGuard->effectiveResponseSizeCap($profile);
     return $cap > 0 ? min(static::MAX_RESULT_BYTES, $cap) : static::MAX_RESULT_BYTES;
   }
 

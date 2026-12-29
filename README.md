@@ -303,8 +303,9 @@ plugins so an operator or a governed agent can ask over MCP whether the chain is
 healthy. It depends on Tool API and
 [MCP Sentinel](https://www.drupal.org/project/mcp_sentinel). MCP Sentinel
 depends on Audit Chain, so the tools live in a submodule and the base module
-depends on neither. The submodule declares Drupal `^11.4`. It stays off Drupal
-12 because Tool API does not declare it.
+depends on neither. The submodule requires MCP Sentinel `>=2.22.0, <3.0.0` and
+declares Drupal `^11.4`. It stays off Drupal 12 because the published Tool API
+release still declares `^10.5 || ^11`.
 
 | Tool | Operation | OAuth scope | Returns |
 | --- | --- | --- | --- |

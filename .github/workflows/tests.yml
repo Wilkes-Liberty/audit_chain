@@ -10,7 +10,8 @@ name: Tests
 # on 2026-12-11, so composer claims ^11.4 || ^12 and the D11 floor leg pins
 # ~11.4.0. The D11 ceiling floats (^11 resolves to 11.5). Drupal 12 is a
 # separate base-module leg. Key 8.x-1.x and Encrypt 8.x-3.x declare ^12;
-# audit_chain_mcp stays off that leg because MCP Sentinel does not.
+# audit_chain_mcp stays off that leg because the published Tool API release
+# still declares ^10.5 || ^11.
 #
 # `constraint` is spelled out per leg rather than derived from `drupal`: ^11.4
 # means ">=11.4 <12" and resolves to 11.5, so a leg built that way silently
@@ -72,10 +73,11 @@ jobs:
           # Drupal 12: PHP 8.5 and PHPUnit 12.5, which is what core-dev ^12
           # installs. core_source: D12 release packages omit core/tests
           # (bootstrap.php); install drupal/core from git so PHPUnit can
-          # boot. skip_mcp: audit_chain_mcp and MCP Sentinel do not
-          # declare ^12. skip_cli: Drush 13 does not resolve against
-          # Drupal 12's Symfony 8, and Drush 15 does not load module
-          # commands, which recovery-cli.sh needs.
+          # boot. skip_mcp: the published Tool API release still declares
+          # ^10.5 || ^11, so audit_chain_mcp stays off Drupal 12.
+          # skip_cli: Drush 13 does not resolve against Drupal 12's Symfony 8,
+          # and Drush 15 does not load module commands, which recovery-cli.sh
+          # needs.
           - drupal: '12'
             constraint: '^12'
             php: '8.5'
@@ -310,7 +312,7 @@ jobs:
       # Sentinel. They are installed only now, after the base suite and the CLI
       # lifecycle have run against a fixture that holds the base module alone,
       # so the base module is still proven to need neither. Drupal 12 is
-      # skipped: audit_chain_mcp and MCP Sentinel do not declare ^12.
+      # skipped: the published Tool API release still declares ^10.5 || ^11.
       - name: Install Tool API and MCP Sentinel
         if: ${{ matrix.skip_mcp != '1' }}
         working-directory: drupal

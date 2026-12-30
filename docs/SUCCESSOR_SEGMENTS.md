@@ -59,6 +59,11 @@ active or explicitly retained verification key. Check its runtime instance
 identity, recompute the retained historical digest, and verify the receipt and
 every successor row with the normal canonical hashing rules.
 
+Verification takes neither the append mutex nor row locks, so appends continue
+while it reads the log. Rows appended after it starts are checked by the next
+run. Preparation, activation, recovery export and archive checkpoints still
+hold the mutex, because they act on the rows they check.
+
 Return separate historical and successor results. A missing checkpoint,
 changed history, changed seal, missing key or missing receipt fails closed.
 Copying a database does not authorize its recovery manifest for a different

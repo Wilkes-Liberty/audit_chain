@@ -11,6 +11,7 @@ use Drupal\audit_chain\AuditChainLogger;
 use Drupal\audit_chain\Event\AuditChainVerificationFailedEvent;
 use Drupal\audit_chain\RecoverySegments;
 use Drupal\Core\Database\Database;
+use Drupal\Core\Database\Event\StatementExecutionStartEvent;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\key\Entity\Key;
@@ -255,6 +256,79 @@ final class RecoverySegmentsTest extends KernelTestBase {
       $this->assertMatchesRegularExpression('/\bid\b["`]?\s*<=?/i', $sql, "Full-range read has no upper id bound:\n$sql");
     }
     $this->assertGreaterThan(0, $reads, 'The exercised recovery path issued no full-range read.');
+  }
+
+  /**
+   * Verification must not block appends while it reads the log.
+   *
+   * It used to hold the append mutex and lock every row it read. Scheduled
+   * verification runs it from cron, so every audited request waited until
+   * the whole log had been read.
+   */
+  public function testVerificationTakesNoLocks(): void {
+    $prepared = $this->recovery->prepare();
+    $this->recovery->activate(self::SEGMENT, $prepared['snapshot_digest'], $this->context());
+    $this->chain->logKeyed('test', 'new_work');
+
+    $key = 'audit_chain_recovery_locks_' . $this->randomMachineName();
+    Database::startLog($key);
+    $verified = $this->recovery->verify(self::SEGMENT);
+    $status = $this->recovery->currentStatus();
+    $logged = array_column(Database::getLog($key), 'query');
+
+    $this->assertTrue($verified['segment_ok']);
+    $this->assertSame($verified, $status);
+    $this->assertNotEmpty(preg_grep('/audit_chain_log\b/', $logged));
+    $this->assertSame([], preg_grep('/audit_chain_mutex\b/', $logged), 'Verification took the append mutex.');
+    $this->assertSame([], preg_grep('/\bFOR UPDATE\b/i', $logged), 'Verification locked rows.');
+
+    // A caller that already holds the mutex keeps its locked, current reads.
+    $key = 'audit_chain_recovery_nested_' . $this->randomMachineName();
+    Database::startLog($key);
+    $nested = $this->container->get('audit_chain.recovery_support')
+      ->withChainLock(fn(): ?array => $this->recovery->currentStatus());
+    $logged = array_column(Database::getLog($key), 'query');
+    $this->assertSame($verified, $nested);
+    if ($this->container->get('database')->driver() !== 'sqlite') {
+      $this->assertNotEmpty(preg_grep('/audit_chain_log\b.*\bFOR UPDATE\b/is', $logged));
+    }
+  }
+
+  /**
+   * An append that lands during verification is not reported as damage.
+   */
+  public function testAppendDuringVerification(): void {
+    $prepared = $this->recovery->prepare();
+    $this->recovery->activate(self::SEGMENT, $prepared['snapshot_digest'], $this->context());
+    $this->chain->logKeyed('test', 'before');
+
+    $database = $this->container->get('database');
+    $appends = 0;
+    $appending = FALSE;
+    $this->container->get('event_dispatcher')->addListener(
+      StatementExecutionStartEvent::class,
+      function (StatementExecutionStartEvent $event) use (&$appends, &$appending): void {
+        // Append before each range read, in both the history and successor
+        // scans. The guard keeps the append's own reads from recursing.
+        if ($appending || !preg_match('/audit_chain_log\b.*\bid\b["`]?\s*>=/is', $event->queryString)) {
+          return;
+        }
+        $appending = TRUE;
+        $this->chain->logKeyed('test', 'during');
+        $appends++;
+        $appending = FALSE;
+      },
+    );
+    $database->enableEvents([StatementExecutionStartEvent::class]);
+    $during = $this->recovery->verify(self::SEGMENT);
+    $database->disableEvents([StatementExecutionStartEvent::class]);
+
+    $this->assertGreaterThanOrEqual(2, $appends);
+    $this->assertTrue($during['segment_ok'], (string) $during['reason']);
+    $this->assertLessThan(2 + $appends, $during['verified_rows'], 'Rows past the starting head wait for the next run.');
+    $after = $this->recovery->verify(self::SEGMENT);
+    $this->assertTrue($after['segment_ok']);
+    $this->assertSame(2 + $appends, $after['verified_rows']);
   }
 
   /**

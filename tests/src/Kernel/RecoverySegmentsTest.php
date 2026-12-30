@@ -304,19 +304,18 @@ final class RecoverySegmentsTest extends KernelTestBase {
 
     $database = $this->container->get('database');
     $appends = 0;
-    $appending = FALSE;
     $this->container->get('event_dispatcher')->addListener(
       StatementExecutionStartEvent::class,
-      function (StatementExecutionStartEvent $event) use (&$appends, &$appending): void {
+      function (StatementExecutionStartEvent $event) use ($database, &$appends): void {
         // Append before each range read, in both the history and successor
-        // scans. The guard keeps the append's own reads from recursing.
-        if ($appending || !preg_match('/audit_chain_log\b.*\bid\b["`]?\s*>=/is', $event->queryString)) {
+        // scans. Events are off meanwhile so the append does not recurse.
+        if (!preg_match('/audit_chain_log\b.*\bid\b["`]?\s*>=/is', $event->queryString)) {
           return;
         }
-        $appending = TRUE;
+        $database->disableEvents([StatementExecutionStartEvent::class]);
         $this->chain->logKeyed('test', 'during');
+        $database->enableEvents([StatementExecutionStartEvent::class]);
         $appends++;
-        $appending = FALSE;
       },
     );
     $database->enableEvents([StatementExecutionStartEvent::class]);

@@ -67,7 +67,7 @@ final class RecoverySegments {
         if ($manifest['snapshot_digest'] !== $expectedSnapshot || $manifest['context'] !== $context) {
           throw new \RuntimeException('The segment identifier already belongs to a different recovery request.');
         }
-        if (!$this->verifyLocked($existing)['segment_ok']) {
+        if (!$this->verifyRecord($existing)['segment_ok']) {
           throw new \RuntimeException('The existing recovery segment does not verify.');
         }
         return $existing;
@@ -136,20 +136,35 @@ final class RecoverySegments {
 
   /**
    * Verifies a successor without returning a whole-history success.
+   *
+   * Reads the whole log without the append mutex or row locks, so appends
+   * continue while it runs. That is safe because the history is closed at
+   * the signed snapshot, the successor scan is closed at the head it starts
+   * from, and sealing and re-encryption refuse once a recovery record
+   * exists. Rows appended later wait for the next run. A caller already in
+   * a transaction keeps the mutex and locked reads: its decision has to
+   * match the rows it then acts on.
    */
   public function verify(string $segmentId): array {
-    return $this->recoverySupport->withChainLock(function () use ($segmentId): array {
-      $record = $this->record($segmentId);
+    $locked = $this->database->inTransaction();
+    $verify = function () use ($segmentId, $locked): array {
+      $record = $this->record($segmentId, $locked);
       if ($record === NULL) {
         return $this->failure('recovery_record_missing');
       }
       try {
-        return $this->verifyLocked($record);
+        return $this->verifyRecord($record, $locked);
       }
       catch (\RuntimeException | \JsonException $exception) {
         return $this->failure('recovery_record_invalid');
       }
-    });
+    };
+    if ($locked) {
+      return $this->recoverySupport->withChainLock($verify);
+    }
+    // Do not reuse a seal cached before another process changed it.
+    $this->state->resetCache();
+    return $verify();
   }
 
   /**
@@ -175,7 +190,7 @@ final class RecoverySegments {
   public function assertSurvivingAnchor(string $segmentId, int $forkId, string $forkHash, string $liveHash): void {
     $this->recoverySupport->withChainLock(function () use ($segmentId, $forkId, $forkHash, $liveHash): void {
       $record = $this->record($segmentId);
-      if ($record === NULL || empty($this->verifyLocked($record)['segment_ok'])) {
+      if ($record === NULL || empty($this->verifyRecord($record)['segment_ok'])) {
         throw new \RuntimeException('The recovery segment does not verify.');
       }
       $manifest = $this->authenticatedManifest($record);
@@ -258,11 +273,11 @@ final class RecoverySegments {
   /**
    * Returns the signed record for explicit recovery evidence export.
    */
-  public function record(string $segmentId): ?array {
+  public function record(string $segmentId, bool $forUpdate = TRUE): ?array {
     $record = $this->database->select('audit_chain_recovery', 'r')
       ->fields('r')
       ->condition('segment_id', $segmentId)
-      ->forUpdate()
+      ->forUpdate($forUpdate)
       ->execute()
       ->fetchAssoc();
     return $record === FALSE ? NULL : $record;
@@ -278,7 +293,7 @@ final class RecoverySegments {
         return ['verification' => $this->failure('recovery_record_missing')];
       }
       try {
-        $result = $this->verifyLocked($record);
+        $result = $this->verifyRecord($record);
       }
       catch (\RuntimeException | \JsonException $exception) {
         $result = $this->failure('recovery_record_invalid');
@@ -293,12 +308,17 @@ final class RecoverySegments {
   }
 
   /**
-   * Checks the anchor and every successor row while the mutex is held.
+   * Checks the anchor and every successor row.
+   *
+   * @param array $record
+   *   The stored recovery record.
+   * @param bool $forUpdate
+   *   Lock every row read. Requires the append mutex.
    */
-  private function verifyLocked(array $record): array {
+  private function verifyRecord(array $record, bool $forUpdate = TRUE): array {
     $manifest = $this->authenticatedManifest($record);
     $snapshot = $manifest['snapshot'];
-    $actual = $this->snapshot((int) $snapshot['through_id']);
+    $actual = $this->snapshot((int) $snapshot['through_id'], $forUpdate);
     if (!hash_equals($manifest['snapshot_digest'], hash('sha256', self::encode($actual)))) {
       return $this->failure('historical_anchor_changed');
     }
@@ -307,7 +327,7 @@ final class RecoverySegments {
     $count = 0;
     // Closed id ranges, not one result set: the successor grows without
     // bound and scheduled verification runs this from cron.
-    $rows = LogRowScan::inIdOrder($this->database, NULL, (int) $snapshot['through_id'], forUpdate: TRUE);
+    $rows = LogRowScan::inIdOrder($this->database, NULL, (int) $snapshot['through_id'], forUpdate: $forUpdate);
     foreach ($rows as $row) {
       $row = (array) $row;
       if ($count === 0) {
@@ -344,9 +364,9 @@ final class RecoverySegments {
   /**
    * Captures logical contents, hashes, ordering, seals and branch tips.
    */
-  private function snapshot(?int $through = NULL): array {
+  private function snapshot(?int $through = NULL, bool $forUpdate = TRUE): array {
     $inspect = $this->recoverySupport->recoveryRowInspector();
-    $rows = LogRowScan::inIdOrder($this->database, NULL, 0, $through, forUpdate: TRUE);
+    $rows = LogRowScan::inIdOrder($this->database, NULL, 0, $through, forUpdate: $forUpdate);
     $digest = hash_init('sha256');
     $tips = [];
     $parents = [];

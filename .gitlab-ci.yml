@@ -35,8 +35,8 @@ variables:
   # 2026-12-11 and this module no longer declares it.
   # NEXT_MAJOR = Drupal 12. Key 8.x-1.x and Encrypt 8.x-3.x declare
   # ^10.3 || ^11 || ^12, so the install can resolve. audit_chain_mcp stays
-  # off 12 (MCP Sentinel does not claim it); the submodule is not enabled
-  # on that variant.
+  # off 12 because the published Tool API release still declares
+  # ^10.5 || ^11; the submodule is not enabled on that variant.
   OPT_IN_TEST_PREVIOUS_MINOR: '1'
   OPT_IN_TEST_NEXT_MAJOR: '1'
   _AUTORUN_PREVIOUS_MINOR: 'all'

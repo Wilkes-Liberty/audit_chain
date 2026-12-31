@@ -75,9 +75,11 @@ jobs:
           # (bootstrap.php); install drupal/core from git so PHPUnit can
           # boot. skip_mcp: the published Tool API release still declares
           # ^10.5 || ^11, so audit_chain_mcp stays off Drupal 12.
-          # Drush 14 is the Drupal 12 CLI line and still discovers module
-          # commands (Drush 13 cannot resolve Symfony 8; Drush 15 does not
-          # load contrib commands, which recovery-cli.sh needs).
+          # skip_cli: Drush 14 is the Drupal 12 CLI line, but Packagist has
+          # no tagged 14.x — only 14.x-dev, and ^14 does not install against
+          # this scaffold's minimum-stability: stable. Do not pin 14.x-dev.
+          # Drush 13 cannot resolve Symfony 8; Drush 15 does not load module
+          # commands, which recovery-cli.sh needs.
           - drupal: '12'
             constraint: '^12'
             php: '8.5'
@@ -86,7 +88,7 @@ jobs:
             connection: 'sqlite://localhost/:memory:'
             core_source: '1'
             skip_mcp: '1'
-            drush: '^14'
+            skip_cli: '1'
 
           # Cross-process append serialization needs a server database. SQLite
           # in-memory cannot share a mutex across processes, so those tests
@@ -192,9 +194,7 @@ jobs:
         env:
           DRUPAL_CONSTRAINT: ${{ matrix.constraint }}
           PHPUNIT_VERSION: ${{ matrix.phpunit }}
-          # Drupal 11 uses Drush 13. Drupal 12 pins Drush 14 (Symfony 8, module
-          # command discovery). Other legs leave matrix.drush unset.
-          DRUSH_CONSTRAINT: ${{ matrix.drush || '^13' }}
+          SKIP_CLI: ${{ matrix.skip_cli }}
         run: |
           retry() {
             rc=0
@@ -212,10 +212,18 @@ jobs:
           # is a partial update and composer refuses to move the transitive
           # packages core-dev needs.
           retry composer require -W --no-interaction --no-progress "drupal/audit_chain:*@dev"
+          require_args=(
+            "drupal/core-dev:${DRUPAL_CONSTRAINT}"
+            "phpunit/phpunit:${PHPUNIT_VERSION}"
+          )
+          # Drush 13 is the CLI recovery-cli.sh uses on Drupal 11.
+          # Leave it off Drupal 12: Drush 14 has no tagged release, and ^14
+          # only finds 14.x-dev, which this scaffold will not install.
+          if [ "${SKIP_CLI}" != "1" ]; then
+            require_args+=("drush/drush:^13")
+          fi
           retry composer require -W --dev --no-interaction --no-progress \
-            "drupal/core-dev:${DRUPAL_CONSTRAINT}" \
-            "phpunit/phpunit:${PHPUNIT_VERSION}" \
-            "drush/drush:${DRUSH_CONSTRAINT}"
+            "${require_args[@]}"
 
       - name: Assert the versions actually under test
         working-directory: drupal
@@ -302,6 +310,7 @@ jobs:
           fi
 
       - name: Installed Drush recovery lifecycle (blocking)
+        if: ${{ matrix.skip_cli != '1' }}
         working-directory: drupal
         env:
           AUDIT_CHAIN_CLI_TEST: '1'

@@ -54,6 +54,60 @@ final class AuditChainInstallTest extends KernelTestBase {
    */
   public function testFirstWrite(): void {
     $source = $this->syncSource();
+    $this->assertFirstWrite($source);
+    $this->assertTrue($this->config('key.key.unrelated')->isNew());
+    $source->write('key.key.signing', ['label' => 'replacement'] + $source->read('key.key.signing'));
+    _audit_chain_install_key_dependencies();
+    $this->assertSame('signing', $this->config('key.key.signing')->get('label'));
+  }
+
+  /**
+   * A zero string names a real signing key and encryption profile.
+   */
+  public function testZeroIds(): void {
+    $source = $this->syncSource();
+    $source->write('key.key.0', ['id' => '0'] + $source->read('key.key.signing'));
+    $source->write('encrypt.profile.0', ['id' => '0'] + $source->read('encrypt.profile.audit'));
+    $this->config('audit_chain.settings')
+      ->set('hash_key', '0')
+      ->set('encryption_profile', '0')
+      ->save();
+    $this->assertFirstWrite($source, '0', '0');
+  }
+
+  /**
+   * The signing key may need the encryption profile to load its value.
+   */
+  public function testDependentSigningKey(): void {
+    $source = $this->syncSource();
+    $source->write('key.key.signing', [
+      'dependencies' => ['config' => ['encrypt.profile.audit']],
+    ] + $source->read('key.key.signing'));
+    $this->assertFirstWrite($source);
+  }
+
+  /**
+   * A cycle leaves all three entities pending for core to handle.
+   */
+  public function testDependencyCycle(): void {
+    $source = $this->syncSource();
+    $source->write('key.key.signing', [
+      'dependencies' => ['config' => ['encrypt.profile.audit']],
+    ] + $source->read('key.key.signing'));
+    $source->write('key.key.cipher', [
+      'dependencies' => ['config' => ['key.key.signing']],
+    ] + $source->read('key.key.cipher'));
+    $this->container->get('config.installer')->setSourceStorage($source);
+    _audit_chain_install_key_dependencies();
+    $this->assertTrue($this->config('key.key.signing')->isNew());
+    $this->assertTrue($this->config('key.key.cipher')->isNew());
+    $this->assertTrue($this->config('encrypt.profile.audit')->isNew());
+  }
+
+  /**
+   * Checks the first stored event and verifies the chain after installation.
+   */
+  private function assertFirstWrite(MemoryStorage $source, string $key = 'signing', string $profile = 'audit'): void {
     $this->container->get('config.installer')->setSourceStorage($source);
     $GLOBALS['install_state'] = ['installation_finished' => FALSE];
     try {
@@ -63,18 +117,15 @@ final class AuditChainInstallTest extends KernelTestBase {
       unset($GLOBALS['install_state']);
     }
     $chain = $this->container->get('audit_chain.logger');
-    $chain->logKeyed('test', 'installed', ['id' => '1']);
+    $chain->logKeyed('test', 'installed', ['stage' => 'setup']);
     $row = $this->container->get('database')
-      ->query('SELECT key_id, encryption_profile FROM {audit_chain_log}')
+      ->query('SELECT key_id, encryption_profile, metadata FROM {audit_chain_log}')
       ->fetchObject();
     $this->assertIsObject($row);
-    $this->assertSame('signing', $row->key_id);
-    $this->assertSame('audit', $row->encryption_profile);
+    $this->assertSame($key, $row->key_id);
+    $this->assertSame($profile, $row->encryption_profile);
+    $this->assertSame(['stage' => 'setup'], $chain->decodeMetadata($row->metadata, $profile));
     $this->assertTrue($chain->verify()['ok']);
-    $this->assertTrue($this->config('key.key.unrelated')->isNew());
-    $source->write('key.key.signing', ['label' => 'replacement'] + $source->read('key.key.signing'));
-    _audit_chain_install_key_dependencies();
-    $this->assertSame('signing', $this->config('key.key.signing')->get('label'));
   }
 
   /**

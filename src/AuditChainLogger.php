@@ -1124,7 +1124,7 @@ final class AuditChainLogger implements AuditChainLoggerInterface {
     );
 
     $keys = [];
-    foreach (array_unique(array_filter($ids)) as $id) {
+    foreach (array_unique($ids) as $id) {
       $value = $this->resolveHashKey($id)['value'];
       if ($value !== '') {
         $keys[$id] = $value;

@@ -13,6 +13,8 @@ use Drupal\audit_chain\AuditChainLogger;
 use Drupal\audit_chain\EvidenceExporter;
 use Drupal\audit_chain\ScheduledVerifier;
 use Drupal\audit_chain\WitnessDemo;
+use Drupal\Core\Config\Entity\ImportableEntityStorageInterface;
+use Drupal\Core\Installer\InstallerKernel;
 
 /**
  * Record which signing key hashed each row.
@@ -287,11 +289,77 @@ function audit_chain_update_10009(): string {
 /**
  * Implements hook_install().
  */
-function audit_chain_install(): void {
+function audit_chain_install(bool $is_syncing = FALSE): void {
   \Drupal::database()->insert('audit_chain_mutex')->fields([
     'id' => 1,
     'locked' => 1,
   ])->execute();
+
+  // On a fresh install from sync, core imports simple settings before config
+  // entities. Make the referenced keys available to later install hooks that
+  // already log events. Core recalculates its change list after module install.
+  if ($is_syncing && InstallerKernel::installationAttempted()) {
+    _audit_chain_install_key_dependencies();
+  }
+}
+
+/**
+ * Imports only missing, dependency-ready key and profile configuration.
+ */
+function _audit_chain_install_key_dependencies(): void {
+  $source = \Drupal::service('config.installer')->getSourceStorage();
+  if (!$source) {
+    return;
+  }
+  $settings = \Drupal::config('audit_chain.settings');
+  $profile = (string) $settings->get('encryption_profile');
+  $profile_data = $profile !== '' && \Drupal::config("encrypt.profile.$profile")->isNew()
+    ? $source->read("encrypt.profile.$profile")
+    : FALSE;
+  $method = $profile_data['encryption_method'] ?? '';
+  if ($method === '' || !\Drupal::service('plugin.manager.encrypt.encryption_methods')->hasDefinition($method)) {
+    $profile = '';
+  }
+  $pending = [
+    ['key', 'key.key', $settings->get('hash_key')],
+    ['key', 'key.key', $profile !== '' ? ($profile_data['encryption_key'] ?? NULL) : NULL],
+    ['encryption_profile', 'encrypt.profile', $profile],
+  ];
+  // A signing key provider may depend on the encryption profile itself.
+  // Retry only while the set shrinks, leaving cycles and missing dependencies
+  // for the normal configuration import.
+  do {
+    $count = count($pending);
+    foreach ($pending as $index => [$type, $prefix, $id]) {
+      if ($id === NULL || $id === '') {
+        continue;
+      }
+      $name = "$prefix.$id";
+      $data = $source->read($name);
+      $active = \Drupal::configFactory()->getEditable($name);
+      if (!$active->isNew() || ($data['id'] ?? NULL) !== $id) {
+        continue;
+      }
+      if ($type === 'key' && !\Drupal::service('plugin.manager.key.key_provider')->hasDefinition($data['key_provider'] ?? '')) {
+        continue;
+      }
+      foreach ($data['dependencies']['module'] ?? [] as $module) {
+        if (!\Drupal::moduleHandler()->moduleExists($module)) {
+          continue 2;
+        }
+      }
+      foreach ($data['dependencies']['config'] ?? [] as $dependency) {
+        if (\Drupal::config($dependency)->isNew()) {
+          continue 2;
+        }
+      }
+      $storage = \Drupal::entityTypeManager()->getStorage($type);
+      if ($storage instanceof ImportableEntityStorageInterface) {
+        $storage->importCreate($name, (clone $active)->setData($data), $active);
+        unset($pending[$index]);
+      }
+    }
+  } while ($pending && count($pending) < $count);
 }
 
 /**
